@@ -1,2 +1,2 @@
 import tseslint from 'typescript-eslint';
-export default [{ignores:['**/node_modules/**','**/dist/**','**/.next/**','**/.expo/**']}, ...tseslint.configs.recommended];
+export default [{ignores:['**/node_modules/**','**/dist/**','**/.next/**','**/.expo/**','**/next-env.d.ts']}, ...tseslint.configs.recommended];
