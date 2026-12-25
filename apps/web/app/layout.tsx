@@ -1,0 +1,4 @@
+import type { ReactNode } from 'react';
+import './globals.scss';
+export const metadata={title:'Mente Limpa',description:'Sua vida em ordem. Sua mente mais leve.'};
+export default function Layout({children}:{children:ReactNode}){return <html lang="pt-BR"><body>{children}</body></html>;}

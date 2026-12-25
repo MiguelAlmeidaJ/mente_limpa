@@ -1,0 +1,21 @@
+{
+  "name": "mente-limpa",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w @mente/api\" \"npm run dev -w @mente/web\" ",
+    "build": "npm run build -w @mente/api && npm run build -w @mente/web",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "typescript": "~5.8.3",
+    "eslint": "^9.0.0",
+    "typescript-eslint": "^8.0.0",
+    "prettier": "^3.0.0",
+    "pm2": "^6.0.0",
+    "concurrently": "^9.0.0"
+  }
+}
