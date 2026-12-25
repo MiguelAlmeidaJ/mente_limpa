@@ -7,7 +7,8 @@ Escopo exclusivamente web responsivo.
 - [x] Criar teste de integração da autenticação e pipeline CI.
 - [x] Migrar workspaces, scripts e CI para pnpm.
 - [ ] Validar CI e versionar pnpm-lock.yaml.
-- [ ] Recuperação de senha e verificação de e-mail com provedor SMTP configurado.
+- [x] Implementar recuperação, confirmação, alteração de senha e SMTP/Mailpit.
+- [ ] Validar entrega de e-mails e fluxos de segurança.
 - [x] Implementar refresh token rotativo, revogação e renovação no navegador.
 - [ ] Validar concorrência entre abas, expiração e integração da nova sessão.
 - [x] Implementar shell responsivo, navegação e tokens Sass.

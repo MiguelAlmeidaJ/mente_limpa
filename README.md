@@ -47,3 +47,7 @@ Desenvolvimento em develop. Main reservada para releases.
 ## Status
 
 Base inicial ainda requer instalação, geração de lockfile, build, testes de integração e revisão de segurança. Módulos de tarefas, agenda, grupos e pensamentos são marcadores visuais.
+
+## E-mails locais
+
+Execute `docker compose up -d` e abra http://localhost:8025. SMTP local: 127.0.0.1:1025. Configure SMTP_HOST, SMTP_PORT, SMTP_FROM, SMTP_SECURE, SMTP_USER e SMTP_PASSWORD no ambiente de produção. Confirme WEB_ORIGIN antes de enviar links reais. A confirmação de e-mail é informativa nesta fase, não bloqueia login. A migração account_security invalida sessões anteriores; faça login novamente.

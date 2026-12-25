@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { FiFeather } from 'react-icons/fi';
@@ -12,5 +13,5 @@ export default function AuthForm(){
  if(!res.ok){setError((await res.json()).message||'Falha na autenticação.');return;}router.refresh();
  }catch{setError('Falha de conexão.');}finally{setBusy(false);}
  }
- return <section className="card auth"><div className="brand"><FiFeather/> Mente Limpa</div><h1>{register?'Criar conta':'Bem-vindo de volta'}</h1><form onSubmit={submit}>{register&&<label>Nome<input name="name" required minLength={2} maxLength={100}/></label>}<label>E-mail<input name="email" type="email" required autoComplete="email"/></label><label>Senha<input name="password" type="password" minLength={12} maxLength={128} required autoComplete={register?'new-password':'current-password'}/></label>{error&&<p role="alert" className="error">{error}</p>}<button disabled={busy}>{register?'Cadastrar':'Entrar'}</button></form><p><button type="button" onClick={()=>{setRegister(!register);setError('');}}>{register?'Já tenho conta':'Criar uma conta'}</button></p></section>;
+ return <section className="card auth"><div className="brand"><FiFeather/> Mente Limpa</div><h1>{register?'Criar conta':'Bem-vindo de volta'}</h1><form onSubmit={submit}>{register&&<label>Nome<input name="name" required minLength={2} maxLength={100}/></label>}<label>E-mail<input name="email" type="email" required autoComplete="email"/></label><label>Senha<input name="password" type="password" minLength={12} maxLength={128} required autoComplete={register?'new-password':'current-password'}/></label>{error&&<p role="alert" className="error">{error}</p>}<button disabled={busy}>{register?'Cadastrar':'Entrar'}</button></form>{!register&&<p><Link href="/forgot-password">Esqueci minha senha</Link></p>}<p><button type="button" onClick={()=>{setRegister(!register);setError('');}}>{register?'Já tenho conta':'Criar uma conta'}</button></p></section>;
 }

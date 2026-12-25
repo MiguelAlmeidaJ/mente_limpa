@@ -12,5 +12,5 @@ export default async function Home(){
  if(!res||(!res.ok&&res.status!==401))return <main>Serviço temporariamente indisponível. Tente novamente.</main>;
  if(res.status===401) return <main>{hasRefresh?<SessionRenewal/>:<AuthForm/>}</main>;
  const user=await res.json();
- return <><SessionRenewal background/><Dashboard name={user.name} email={user.email}/></>;
+ return <><SessionRenewal background/><Dashboard name={user.name} email={user.email} verified={Boolean(user.emailVerifiedAt)}/></>;
 }
