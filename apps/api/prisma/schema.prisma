@@ -45,6 +45,7 @@ model Group {
   kind GroupKind @default(OTHER)
   createdAt DateTime @default(now())
   members GroupMember[]
+  invitations GroupInvitation[]
 }
 model GroupMember {
   groupId String
@@ -55,4 +56,14 @@ model GroupMember {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@id([groupId,userId])
   @@index([userId])
+}
+
+model GroupInvitation {
+  id String @id @default(uuid())
+  groupId String
+  digest String @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  @@index([groupId])
 }

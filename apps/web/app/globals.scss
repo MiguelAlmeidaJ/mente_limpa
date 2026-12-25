@@ -98,3 +98,11 @@ label{display:grid;gap:6px;font-weight:550}
 }
 @media(max-width:380px){.topbar{padding:0 9px;gap:6px}.topbar .brand{font-size:18px;gap:5px}.topbar .brand-mark{width:25px;height:25px}.topbar-actions{gap:5px}.theme-control button{width:28px}.coming-soon{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.group-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.group-list{margin-top:20px}
+.member-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+.member-row p{margin:2px 0 0;font-size:12px}
+.danger-button{background:var(--surface);color:var(--danger);border-color:var(--line)}
+.invite-code{display:grid;gap:8px;margin:16px 0;max-width:560px}
+.invite-code input{font-family:monospace}

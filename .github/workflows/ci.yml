@@ -47,6 +47,7 @@ jobs:
             pnpm install --no-frozen-lockfile
           fi
       - run: pnpm build
+      - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm db:deploy
       - name: Auth integration
