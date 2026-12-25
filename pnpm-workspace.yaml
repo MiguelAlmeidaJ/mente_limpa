@@ -1,0 +1,11 @@
+packages:
+  - 'apps/*'
+
+onlyBuiltDependencies:
+  - '@nestjs/core'
+  - '@prisma/client'
+  - '@prisma/engines'
+  - prisma
+  - argon2
+  - sharp
+  - '@parcel/watcher'

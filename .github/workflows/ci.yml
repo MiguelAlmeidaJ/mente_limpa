@@ -31,10 +31,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npm run build
-      - run: npm run lint
-      - run: npx prisma migrate deploy --schema apps/api/prisma/schema.prisma
+      - uses: pnpm/action-setup@v4
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml', '**/package.json', 'pnpm-workspace.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+      - name: Install
+        run: |
+          if test -f pnpm-lock.yaml; then
+            pnpm install --frozen-lockfile
+          else
+            pnpm install --no-frozen-lockfile
+          fi
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm db:deploy
       - name: Auth integration
         run: |
           node apps/api/dist/main.js > /tmp/mente-api.log 2>&1 &

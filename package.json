@@ -1,21 +1,27 @@
 {
   "name": "mente-limpa",
   "private": true,
-  "workspaces": [
-    "apps/*"
-  ],
   "scripts": {
-    "dev": "concurrently \"npm run dev -w @mente/api\" \"npm run dev -w @mente/web\" ",
-    "build": "npm run build -w @mente/api && npm run build -w @mente/web",
+    "dev": "pnpm -r --parallel run dev",
+    "build": "pnpm --filter @mente/api build && pnpm --filter @mente/web build",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:generate": "pnpm --filter @mente/api exec prisma generate",
+    "db:migrate": "pnpm --filter @mente/api db:migrate",
+    "db:deploy": "pnpm --filter @mente/api exec prisma migrate deploy",
+    "db:studio": "pnpm --filter @mente/api exec prisma studio",
+    "pm2:start": "pm2 start ecosystem.config.cjs"
   },
   "devDependencies": {
     "typescript": "~5.8.3",
     "eslint": "^9.0.0",
     "typescript-eslint": "^8.0.0",
     "prettier": "^3.0.0",
-    "pm2": "^6.0.0",
-    "concurrently": "^9.0.0"
+    "pm2": "^6.0.0"
+  },
+  "packageManager": "pnpm@10.12.4",
+  "engines": {
+    "node": ">=22 <23",
+    "pnpm": "10.x"
   }
 }

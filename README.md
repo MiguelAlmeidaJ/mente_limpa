@@ -4,7 +4,7 @@ Aplicação web responsiva, mobile-first. Não há aplicativo nativo.
 
 ## Desenvolvimento
 
-Requisitos: Node.js 22, npm e Docker Compose.
+Requisitos: Node.js 22, pnpm 10.12.4 e Docker Compose. Instale o pnpm uma única vez com `npm install -g pnpm@10.12.4`.
 
 ```sh
 cp .env.example .env
@@ -16,15 +16,18 @@ Altere POSTGRES_PASSWORD e DATABASE_URL de forma consistente. Gere um JWT_SECRET
 
 ```sh
 docker compose up -d
-npm install
-npm run db:migrate -w @mente/api -- --name init
-npm run dev
+pnpm install
+pnpm db:generate
+pnpm db:deploy
+pnpm dev
 ```
 
 Web: http://localhost:3000
 API: http://localhost:3001/api/v1
 
 Para testar em celular na mesma rede, acesse o endereço IP do computador na porta 3000. O navegador acessa a API por meio do Next.js.
+
+Para atualizar dependências use `pnpm install`. Versione `pnpm-lock.yaml` após a primeira instalação bem-sucedida. Não utilize npm install no projeto. Para desenvolvimento de novas migrações use `pnpm db:migrate`.
 
 ## Arquitetura
 
