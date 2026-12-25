@@ -1,7 +1,9 @@
-$primary: #256f5a;
-$primary-soft: #e0f0e8;
-$background: #f5f7f5;
-$text: #25352e;
-$muted: #52645a;
-$border: #dce6df;
-$desktop: 800px;
+$desktop:800px;
+@mixin light {
+ color-scheme:light;
+ --bg:#f7f8f9;--surface:#fff;--nav:#fff;--text:#202827;--muted:#596661;--line:#dce3df;--hover:#edf1ef;--accent:#24634f;--accent-soft:#e6f0eb;--on-accent:#fff;--danger:#b42318;
+}
+@mixin dark {
+ color-scheme:dark;
+ --bg:#161a19;--surface:#1e2422;--nav:#191e1c;--text:#e7ece9;--muted:#a4b2ac;--line:#35403b;--hover:#2a3430;--accent:#82c8ad;--accent-soft:#263e34;--on-accent:#13271f;--danger:#ff9b92;
+}
