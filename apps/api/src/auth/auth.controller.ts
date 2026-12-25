@@ -17,6 +17,10 @@ export class AuthController {
  register(@Body() body:unknown){return this.auth.register(parse(registerSchema,body));}
  @Post('login') @HttpCode(200) @Throttle({default:{limit:10,ttl:60000}})
  login(@Body() body:unknown){return this.auth.login(parse(loginSchema,body));}
+ @Post('refresh') @HttpCode(200) @Throttle({default:{limit:30,ttl:60000}})
+ refresh(@Body() body:unknown){return this.auth.refresh(parse(z.object({refreshToken:z.string().max(200)}).strict(),body).refreshToken);}
+ @Post('revoke') @HttpCode(204)
+ async revoke(@Body() body:unknown){await this.sessions.revokeRefresh(parse(z.object({refreshToken:z.string().max(200)}).strict(),body).refreshToken);}
  @Get('me') @UseGuards(AuthGuard)
  me(@Req() req:AuthRequest){return this.auth.me(req.user.sub);}
  @Post('logout') @HttpCode(204) @UseGuards(AuthGuard)

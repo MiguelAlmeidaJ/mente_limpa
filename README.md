@@ -38,7 +38,7 @@ Para atualizar dependências use `pnpm install`. Versione `pnpm-lock.yaml` após
 
 ## Produção
 
-Configure HTTPS, segredos exclusivos, banco e Redis protegidos e variáveis de ambiente. Execute as migrações versionadas com prisma migrate deploy antes de iniciar o PM2. A configuração inicial de autenticação possui sessões de uma hora; não inclui recuperação de senha, verificação de e-mail ou renovação de sessão. Não disponibilize a aplicação publicamente antes de validar segurança e testes.
+Configure HTTPS, segredos exclusivos, banco e Redis protegidos e variáveis de ambiente. Execute as migrações versionadas com prisma migrate deploy antes de iniciar o PM2. A autenticação utiliza access token de 15 minutos e refresh rotativo com validade máxima de sete dias no Redis. Sessões antigas exigem novo login. Recuperação de senha e verificação de e-mail ainda não estão implementadas. Configure WEB_ORIGIN no ambiente web se houver proxy reverso. Não disponibilize a aplicação publicamente antes de validar segurança e testes.
 
 ## Git
 

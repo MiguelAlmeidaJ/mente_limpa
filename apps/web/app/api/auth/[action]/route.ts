@@ -1,20 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 const base=()=>process.env.API_URL||'http://localhost:3001/api/v1';
+const options={httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax' as const,path:'/'};
+function clear(res:NextResponse){res.cookies.delete('mente_session');res.cookies.delete('mente_refresh');return res;}
 export async function POST(req:NextRequest,{params}:{params:Promise<{action:string}>}){
  const {action}=await params;
- if(!['login','register','logout'].includes(action))return new NextResponse(null,{status:404});
- if(req.headers.get('origin')!==new URL(req.url).origin)return new NextResponse(null,{status:403});
+ if(!['login','register','logout','refresh'].includes(action))return new NextResponse(null,{status:404});
+ const origin=req.headers.get('origin');
+ const expected=process.env.WEB_ORIGIN;
+ if(!origin||origin!==(expected||new URL(req.url).origin))return new NextResponse(null,{status:403});
  const token=req.cookies.get('mente_session')?.value;
+ const refreshToken=req.cookies.get('mente_refresh')?.value;
  try{
  if(action==='logout'){
- if(token){const upstream=await fetch(base()+'/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}});if(!upstream.ok&&upstream.status!==401)return NextResponse.json({message:'Não foi possível sair.'},{status:503});}
- const res=NextResponse.json({ok:true});res.cookies.delete('mente_session');return res;
+ if(refreshToken){const upstream=await fetch(base()+'/auth/revoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken})});if(!upstream.ok)return NextResponse.json({message:'Não foi possível sair.'},{status:503});}
+ else if(token){const upstream=await fetch(base()+'/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}});if(!upstream.ok&&upstream.status!==401)return NextResponse.json({message:'Não foi possível sair.'},{status:503});}
+ return clear(NextResponse.json({ok:true}));
  }
- const upstream=await fetch(base()+'/auth/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:await req.text(),cache:'no-store'});
+ if(action==='refresh'&&!refreshToken)return clear(NextResponse.json({message:'Sessão expirada.'},{status:401}));
+ const upstream=await fetch(base()+'/auth/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:action==='refresh'?JSON.stringify({refreshToken}):await req.text(),cache:'no-store'});
  if(!upstream.ok)return NextResponse.json({message:'Não foi possível autenticar. Confira os dados.'},{status:upstream.status});
- const {accessToken}=await upstream.json();
+ const data=z.object({accessToken:z.string(),refreshToken:z.string()}).parse(await upstream.json());
  const res=NextResponse.json({ok:true});
- res.cookies.set('mente_session',accessToken,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:3600});
+ res.cookies.set('mente_session',data.accessToken,{...options,maxAge:900});
+ res.cookies.set('mente_refresh',data.refreshToken,{...options,maxAge:604800});
  return res;
  }catch{return NextResponse.json({message:'Serviço indisponível.'},{status:503});}
 }

@@ -18,3 +18,16 @@ test('cadastro, login, perfil e revogação',async()=>{
  assert.equal((await call('me','GET',undefined,second)).status,200);
  await call('logout','POST',undefined,second);
 });
+
+test('rotação de refresh e revogação',async()=>{
+ const email=randomUUID()+'@example.test';
+ const registered=await call('register','POST',{name:'Teste refresh',email,password:'Test-password-123!'});assert.equal(registered.status,201);
+ const initial=await registered.json();assert.ok(initial.refreshToken);
+ const response=await call('refresh','POST',{refreshToken:initial.refreshToken});assert.equal(response.status,200);
+ const next=await response.json();assert.notEqual(next.refreshToken,initial.refreshToken);
+ assert.equal((await call('refresh','POST',{refreshToken:initial.refreshToken})).status,401);
+ assert.equal((await call('me','GET',undefined,next.accessToken)).status,200);
+ assert.equal((await call('revoke','POST',{refreshToken:next.refreshToken})).status,204);
+ assert.equal((await call('refresh','POST',{refreshToken:next.refreshToken})).status,401);
+ assert.equal((await call('me','GET',undefined,next.accessToken)).status,401);
+});

@@ -8,7 +8,8 @@ Escopo exclusivamente web responsivo.
 - [x] Migrar workspaces, scripts e CI para pnpm.
 - [ ] Validar CI e versionar pnpm-lock.yaml.
 - [ ] Recuperação de senha e verificação de e-mail com provedor SMTP configurado.
-- [ ] Renovação segura de sessões com rotação e revogação.
+- [x] Implementar refresh token rotativo, revogação e renovação no navegador.
+- [ ] Validar concorrência entre abas, expiração e integração da nova sessão.
 - [x] Implementar shell responsivo, navegação e tokens Sass.
 - [ ] Validar interface em dispositivos e executar testes de acessibilidade.
 - [x] Corrigir lint de arquivo gerado pelo Next.js.

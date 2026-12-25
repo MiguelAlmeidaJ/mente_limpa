@@ -13,8 +13,14 @@ export class AuthService {
  private async issue(id:string){
  const jti=randomUUID();
  const accessToken=await this.jwt.signAsync({sub:id,jti});
- await this.sessions.set(jti,id);
- return {accessToken};
+ const refreshToken=await this.sessions.set(jti,id);
+ return {accessToken,refreshToken};
+ }
+ async refresh(token:string){
+ const session=await this.sessions.rotate(token);
+ if(!session)throw new UnauthorizedException('Sessão inválida');
+ const accessToken=await this.jwt.signAsync({sub:session.user,jti:session.id});
+ return {accessToken,refreshToken:session.refreshToken};
  }
  async register(dto:RegisterDto){
  try {
