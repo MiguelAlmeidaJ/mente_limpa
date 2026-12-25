@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { FiHome, FiCheckSquare, FiCalendar, FiUsers, FiMessageCircle, FiFeather, FiUser } from 'react-icons/fi';
+import { FiHome, FiCheckSquare, FiCalendar, FiUsers, FiMessageCircle, FiUser, FiSettings, FiChevronRight } from 'react-icons/fi';
 import AccountForm from './account-form';
 import GroupsPanel from './groups-panel';
 import Brand from './brand';
