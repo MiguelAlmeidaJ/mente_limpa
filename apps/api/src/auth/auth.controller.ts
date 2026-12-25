@@ -28,6 +28,8 @@ export class AuthController {
  async resend(@Req() req:AuthRequest){const user=await this.auth.me(req.user.sub);return this.accounts.request(user.email,'verify');}
  @Post('verify-email') @HttpCode(200)
  verify(@Body() body:unknown){return this.accounts.verify(parse(z.object({token:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),body).token);}
+ @Post('validate-reset') @HttpCode(200) @Throttle({default:{limit:20,ttl:60000}})
+ validateReset(@Body() body:unknown){return this.accounts.validateReset(parse(z.object({token:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),body).token);}
  @Post('reset-password') @HttpCode(200)
  reset(@Body() body:unknown){const dto=parse(z.object({token:z.string().regex(/^[a-f0-9]{64}$/),password:z.string().min(12).max(128)}).strict(),body);return this.accounts.reset(dto.token,dto.password);}
  @Post('change-password') @HttpCode(200) @UseGuards(AuthGuard) @Throttle({default:{limit:5,ttl:60000}})

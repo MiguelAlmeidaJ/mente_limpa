@@ -16,3 +16,5 @@ Escopo exclusivamente web responsivo.
 - [x] Corrigir lint de arquivo gerado pelo Next.js.
 
 A aprovação da fase depende de build, lint, testes e revisão de segurança. Não promover para main antes disso.
+
+Correção: validar token de redefinição antes de mostrar formulário; consumo continua transacional. Testes de regressão pendentes de execução.

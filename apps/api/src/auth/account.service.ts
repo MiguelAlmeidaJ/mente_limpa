@@ -25,10 +25,15 @@ export class AccountService {
   await this.db.$transaction(async tx=>{
    const entry=await tx.accountToken.findUnique({where:{digest:digest(token)}});
    if(!entry||entry.purpose!=='verify'||entry.expiresAt<=new Date())throw new BadRequestException('Link inválido ou expirado');
-   const used=await tx.accountToken.deleteMany({where:{id:entry.id,digest:entry.digest,expiresAt:{gt:new Date()}}});
+   const used=await tx.accountToken.deleteMany({where:{id:entry.id,digest:entry.digest,purpose:entry.purpose,expiresAt:{gt:new Date()}}});
    if(used.count!==1)throw new BadRequestException('Link inválido ou expirado');
    await tx.user.update({where:{id:entry.userId},data:{emailVerifiedAt:new Date()}});
   });
+  return {ok:true};
+ }
+ async validateReset(token:string){
+  const entry=await this.db.accountToken.findUnique({where:{digest:digest(token)}});
+  if(!entry||entry.purpose!=='reset'||entry.expiresAt<=new Date())throw new BadRequestException('Link inválido ou expirado');
   return {ok:true};
  }
  async reset(token:string,password:string){
@@ -36,7 +41,7 @@ export class AccountService {
   if(!entry||entry.purpose!=='reset'||entry.expiresAt<=new Date())throw new BadRequestException('Link inválido ou expirado');
   const passwordHash=await argon2.hash(password,{type:argon2.argon2id});
   await this.db.$transaction(async tx=>{
-   const used=await tx.accountToken.deleteMany({where:{id:entry.id,digest:entry.digest,expiresAt:{gt:new Date()}}});
+   const used=await tx.accountToken.deleteMany({where:{id:entry.id,digest:entry.digest,purpose:entry.purpose,expiresAt:{gt:new Date()}}});
    if(used.count!==1)throw new BadRequestException('Link inválido ou expirado');
    await tx.user.update({where:{id:entry.userId},data:{passwordHash,sessionVersion:{increment:1}}});
   });

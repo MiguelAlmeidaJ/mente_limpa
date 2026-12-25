@@ -13,6 +13,7 @@ model User {
   emailVerifiedAt DateTime?
   sessionVersion Int @default(0)
   accountTokens AccountToken[]
+  groupMemberships GroupMember[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -25,4 +26,33 @@ model AccountToken {
   userId String
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([userId, purpose])
+}
+
+enum GroupRole {
+  ADMIN
+  MEMBER
+}
+enum GroupKind {
+  HOME
+  WORK
+  FRIENDS
+  OTHER
+}
+model Group {
+  id String @id @default(uuid())
+  name String
+  description String @default("")
+  kind GroupKind @default(OTHER)
+  createdAt DateTime @default(now())
+  members GroupMember[]
+}
+model GroupMember {
+  groupId String
+  userId String
+  role GroupRole @default(MEMBER)
+  joinedAt DateTime @default(now())
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([groupId,userId])
+  @@index([userId])
 }

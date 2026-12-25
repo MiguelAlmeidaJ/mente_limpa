@@ -5,14 +5,14 @@ const options={httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite
 function clear(res:NextResponse){res.cookies.delete('mente_session');res.cookies.delete('mente_refresh');return res;}
 export async function POST(req:NextRequest,{params}:{params:Promise<{action:string}>}){
  const {action}=await params;
- if(!['login','register','logout','refresh','forgot-password','reset-password','verify-email','resend-verification','change-password'].includes(action))return new NextResponse(null,{status:404});
+ if(!['login','register','logout','refresh','forgot-password','validate-reset','reset-password','verify-email','resend-verification','change-password'].includes(action))return new NextResponse(null,{status:404});
  const origin=req.headers.get('origin');
  const expected=process.env.WEB_ORIGIN;
  if(!origin||origin!==(expected||new URL(req.url).origin))return new NextResponse(null,{status:403});
  const token=req.cookies.get('mente_session')?.value;
  const refreshToken=req.cookies.get('mente_refresh')?.value;
  try{
- if(['forgot-password','reset-password','verify-email','resend-verification','change-password'].includes(action)){
+ if(['forgot-password','validate-reset','reset-password','verify-email','resend-verification','change-password'].includes(action)){
  const upstream=await fetch(base()+'/auth/'+action,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:await req.text(),cache:'no-store'});
  const res=NextResponse.json(upstream.ok?{ok:true}:{message:'Não foi possível concluir a solicitação.'},{status:upstream.status});
  return upstream.ok&&['change-password','reset-password'].includes(action)?clear(res):res;
