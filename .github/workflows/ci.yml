@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: mente
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: mente_limpa
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U mente" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://mente:ci-only-password@localhost:5432/mente_limpa
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci-only-secret-not-for-production-123456789
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - run: npm run lint
+      - run: npx prisma migrate deploy --schema apps/api/prisma/schema.prisma
+      - name: Auth integration
+        run: |
+          node apps/api/dist/main.js > /tmp/mente-api.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true; cat /tmp/mente-api.log' EXIT
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null -w '%{http_code}' http://localhost:3001/api/v1/auth/me | grep -q 401; then break; fi
+            sleep 1
+          done
+          node --test apps/api/test/auth.integration.mjs

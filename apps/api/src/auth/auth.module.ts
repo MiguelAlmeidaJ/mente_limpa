@@ -1,0 +1,9 @@
+import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { PrismaModule } from '../prisma.module';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { AuthGuard } from './auth.guard';
+import { SessionStore } from './session.store';
+@Module({imports:[PrismaModule,JwtModule.registerAsync({useFactory:()=>({secret:process.env.JWT_SECRET,signOptions:{expiresIn:'1h',issuer:'mente-limpa',audience:'mente-client'}})})],controllers:[AuthController],providers:[AuthService,AuthGuard,SessionStore],exports:[AuthGuard]})
+export class AuthModule {}

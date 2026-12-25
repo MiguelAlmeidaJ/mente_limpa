@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+const base=process.env.TEST_API_URL || 'http://localhost:3001/api/v1';
+const call=(path,method='GET',body,token)=>fetch(base+'/auth/'+path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
+test('cadastro, login, perfil e revogação',async()=>{
+ const email=randomUUID()+'@example.test', password='Test-password-123!';
+ assert.equal((await call('me')).status,401);
+ assert.equal((await call('register','POST',{email:'invalid',password:'x'})).status,400);
+ const registered=await call('register','POST',{name:'Teste',email,password});assert.equal(registered.status,201);
+ const {accessToken}=await registered.json();assert.ok(accessToken);
+ const profile=await call('me','GET',undefined,accessToken);assert.equal(profile.status,200);const user=await profile.json();assert.equal(user.email,email);assert.equal('passwordHash' in user,false);
+ assert.equal((await call('register','POST',{name:'Teste',email,password})).status,409);
+ assert.equal((await call('login','POST',{email,password:'incorrect-password'})).status,401);
+ const login=await call('login','POST',{email,password});assert.equal(login.status,200);const second=(await login.json()).accessToken;
+ assert.equal((await call('logout','POST',undefined,accessToken)).status,204);
+ assert.equal((await call('me','GET',undefined,accessToken)).status,401);
+ assert.equal((await call('me','GET',undefined,second)).status,200);
+ await call('logout','POST',undefined,second);
+});
