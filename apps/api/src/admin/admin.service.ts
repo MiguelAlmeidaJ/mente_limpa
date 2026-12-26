@@ -1,3 +1,4 @@
+import {snapshot} from '../telemetry';
 import {Injectable,ForbiddenException,NotFoundException,BadRequestException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {PrismaService} from '../prisma.service';
@@ -21,5 +22,6 @@ export class AdminService{
  async reports(id:string,offset:number){await this.authorize(this.db,id);const rows=await this.db.thoughtReport.findMany({where:{status:'PENDING'},select:{id:true,reason:true,createdAt:true,thought:{select:{id:true,body:true,audience:true,author:{select:{name:true}}}}},orderBy:[{createdAt:'asc'},{id:'asc'}],skip:offset,take:31});return {items:rows.slice(0,30),next:rows.length>30?offset+30:null};}
  async review(id:string,target:string,decision:'DISMISSED'|'UPHELD',reason:string){return this.db.$transaction(async tx=>{await this.authorize(tx,id,false,true);const result=await tx.thoughtReport.updateMany({where:{id:target,status:'PENDING'},data:{status:decision,reviewedAt:new Date()}});if(!result.count)throw new NotFoundException('Denúncia pendente não encontrada');await tx.adminAction.create({data:{actorId:id,action:'REPORT_'+decision,targetId:target,reason}});return {ok:true};});}
  async audit(id:string,offset:number){await this.authorize(this.db,id,true);const rows=await this.db.adminAction.findMany({orderBy:[{createdAt:'desc'},{id:'desc'}],skip:offset,take:31});return {items:rows.slice(0,30),next:rows.length>30?offset+30:null};}
+ async metrics(id:string){await this.authorize(this.db,id,true);return snapshot();}
  async health(id:string){await this.authorize(this.db,id,true);const [postgres,redis]=await Promise.allSettled([this.db.$queryRaw`SELECT 1`,this.sessions.healthy()]);return {postgres:postgres.status==='fulfilled',redis:redis.status==='fulfilled'&&redis.value};}
 }

@@ -16,18 +16,16 @@ export class NotificationsService{
  constructor(private db:PrismaService){}
  async preferences(userId:string){const p=await this.db.notificationPreference.findUnique({where:{userId}});return p?{tasks:p.tasks,events:p.events,groups:p.groups,social:p.social}:defaults;}
  async save(userId:string,data:Preferences){await this.db.notificationPreference.upsert({where:{userId},create:{userId,...data},update:data});return data;}
- private async reminders(userId:string){
+ private async reminders(userId:string,prefs:Preferences){
  const now=new Date();
- const prefs=await this.preferences(userId);
  const visible={OR:[{groupId:null,creatorId:userId},{group:{members:{some:{userId}}}}]};
- const tasks=prefs.tasks?await this.db.task.findMany({where:{...visible,assigneeId:userId,status:{not:'DONE'},dueAt:{gte:now,lte:new Date(now.getTime()+86400000)}},select:{id:true,dueAt:true},take:500}):[];
- const events=prefs.events?await this.db.event.findMany({where:{...visible,startsAt:{gte:now,lte:new Date(now.getTime()+3600000)}},select:{id:true,startsAt:true},take:500}):[];
+ const [tasks,events]=await Promise.all([prefs.tasks? this.db.task.findMany({where:{...visible,assigneeId:userId,status:{not:'DONE'},dueAt:{gte:now,lte:new Date(now.getTime()+86400000)}},select:{id:true,dueAt:true},orderBy:[{dueAt:'asc'},{id:'asc'}],take:500}):Promise.resolve([]),prefs.events? this.db.event.findMany({where:{...visible,startsAt:{gte:now,lte:new Date(now.getTime()+3600000)}},select:{id:true,startsAt:true},orderBy:[{startsAt:'asc'},{id:'asc'}],take:500}):Promise.resolve([])]);
  const data:Prisma.NotificationCreateManyInput[]=[...tasks.map(t=>({userId,kind:NotificationKind.TASK_DUE,sourceId:t.id,dedupeKey:'due:'+t.id+':'+t.dueAt?.toISOString()})),...events.map(e=>({userId,kind:NotificationKind.EVENT_SOON,sourceId:e.id,dedupeKey:'event:'+e.id+':'+e.startsAt.toISOString()}))];
  if(data.length)await this.db.notification.createMany({data,skipDuplicates:true});
  }
  async list(userId:string){
- await this.reminders(userId);
  const prefs=await this.preferences(userId);
+ await this.reminders(userId,prefs);
  const enabled=(Object.keys(category) as NotificationKind[]).filter(k=>prefs[category[k]]);
  const where={userId,kind:{in:enabled}};
  const [rows,unread]=await this.db.$transaction([this.db.notification.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],take:100}),this.db.notification.count({where:{...where,readAt:null}})]);

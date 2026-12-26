@@ -1,0 +1,9 @@
+CREATE INDEX "Task_assigneeId_status_dueAt_idx" ON "Task"("assigneeId","status","dueAt");
+CREATE INDEX "Task_groupId_status_dueAt_idx" ON "Task"("groupId","status","dueAt");
+CREATE INDEX "Task_creatorId_groupId_createdAt_id_idx" ON "Task"("creatorId","groupId","createdAt","id");
+CREATE INDEX "Task_groupId_updatedAt_id_idx" ON "Task"("groupId","updatedAt","id");
+CREATE INDEX "Event_groupId_endsAt_idx" ON "Event"("groupId","endsAt");
+CREATE INDEX "Event_creatorId_endsAt_idx" ON "Event"("creatorId","endsAt");
+CREATE INDEX "Notification_userId_readAt_kind_idx" ON "Notification"("userId","readAt","kind");
+CREATE INDEX "ThoughtReport_status_createdAt_id_idx" ON "ThoughtReport"("status","createdAt","id");
+CREATE INDEX "User_createdAt_id_idx" ON "User"("createdAt","id");

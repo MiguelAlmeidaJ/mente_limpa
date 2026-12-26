@@ -40,6 +40,7 @@ model User {
   notificationPreference NotificationPreference?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  @@index([createdAt, id])
 }
 
 model AccountToken {
@@ -129,6 +130,10 @@ model Task {
   @@index([creatorId])
   @@index([assigneeId])
   @@index([groupId])
+  @@index([assigneeId, status, dueAt])
+  @@index([groupId, status, dueAt])
+  @@index([creatorId, groupId, createdAt, id])
+  @@index([groupId, updatedAt, id])
 }
 
 model Event {
@@ -148,6 +153,8 @@ model Event {
   group Group? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   @@index([creatorId, startsAt])
   @@index([groupId, startsAt])
+  @@index([groupId, endsAt])
+  @@index([creatorId, endsAt])
 }
 
 enum ThoughtAudience {
@@ -207,6 +214,7 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([userId, dedupeKey])
   @@index([userId, createdAt])
+  @@index([userId, readAt, kind])
 }
 model NotificationPreference {
   userId String @id
@@ -247,6 +255,7 @@ model ThoughtReport {
  reporter User @relation(fields:[reporterId], references:[id], onDelete:Cascade)
  thought Thought @relation(fields:[thoughtId], references:[id], onDelete:Cascade)
  @@unique([reporterId,thoughtId])
+  @@index([status, createdAt, id])
 }
 
 model SecurityEvent {
