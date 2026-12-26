@@ -40,5 +40,6 @@ export class SessionStore implements OnModuleDestroy {
   const parsed=this.parse(token);if(!parsed)return;
   await this.redis.eval("if redis.call('HGET',KEYS[1],'refresh')==ARGV[1] then return redis.call('DEL',KEYS[1]) end; return 0",1,this.key(parsed.id),hash(parsed.secret));
  }
+ async healthy(){return (await this.redis.ping())==='PONG';}
  async onModuleDestroy(){await this.redis.quit();}
 }

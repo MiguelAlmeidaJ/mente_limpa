@@ -19,6 +19,13 @@ test('reset de uso único e isolamento de grupos',async()=>{
  users.push({...auth,...await profile.json()});
  }
  const [owner,outsider]=users;
+ assert.equal((await call('/admin/overview','GET',undefined,owner.accessToken)).status,403);
+ await db.user.update({where:{id:owner.id},data:{platformRole:'MODERATOR'}});
+ assert.equal((await call('/admin/overview','GET',undefined,owner.accessToken)).status,200);
+ assert.equal((await call('/admin/users','GET',undefined,owner.accessToken)).status,403);
+ await db.user.update({where:{id:owner.id},data:{platformRole:'ADMIN'}});
+ assert.equal((await call('/admin/users','GET',undefined,owner.accessToken)).status,200);
+ await db.user.update({where:{id:owner.id},data:{platformRole:'USER'}});
  const group={name:'Casa de teste',description:'Privado',kind:'HOME'};
  const created=await call('/groups','POST',group,owner.accessToken);
  assert.equal(created.status,201);

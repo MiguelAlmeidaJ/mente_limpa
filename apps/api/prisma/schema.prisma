@@ -24,6 +24,8 @@ model User {
   passwordHash String
   emailVerifiedAt DateTime?
   sessionVersion Int @default(0)
+  platformRole PlatformRole @default(USER)
+  suspendedAt DateTime?
   accountTokens AccountToken[]
   securityEvents SecurityEvent[]
   workspaceActivities WorkspaceActivity[]
@@ -232,6 +234,8 @@ model UserBlock {
  @@index([blockedId])
 }
 model ThoughtReport {
+ status ReportStatus @default(PENDING)
+ reviewedAt DateTime?
  id String @id @default(uuid())
  reporterId String
  thoughtId String
@@ -264,4 +268,24 @@ model WorkspaceActivity {
  actor User? @relation(fields:[actorId], references:[id], onDelete:SetNull)
  @@index([groupId,createdAt,id])
  @@index([actorId])
+}
+
+enum PlatformRole { 
+ USER
+ MODERATOR
+ ADMIN
+}
+enum ReportStatus {
+ PENDING
+ DISMISSED
+ UPHELD
+}
+model AdminAction {
+ id String @id @default(uuid())
+ actorId String
+ action String
+ targetId String
+ reason String
+ createdAt DateTime @default(now())
+ @@index([createdAt,id])
 }

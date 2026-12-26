@@ -15,8 +15,8 @@ export class AuthGuard implements CanActivate {
  try{
  const claims=await this.jwt.verifyAsync<Claims>(token,{issuer:'mente-limpa',audience:'mente-client',algorithms:['HS256']});
  if(!claims.sub||!claims.jti||await this.sessions.get(claims.jti)!==claims.sub+':'+claims.version)throw new UnauthorizedException();
- const user=await this.db.user.findUnique({where:{id:claims.sub},select:{sessionVersion:true}});
- if(!user||user.sessionVersion!==claims.version)throw new UnauthorizedException();
+ const user=await this.db.user.findUnique({where:{id:claims.sub},select:{sessionVersion:true,suspendedAt:true}});
+ if(!user||user.suspendedAt||user.sessionVersion!==claims.version)throw new UnauthorizedException();
  req.user=claims;return true;
  }catch{throw new UnauthorizedException();}
  }
