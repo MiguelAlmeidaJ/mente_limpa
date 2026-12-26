@@ -55,11 +55,13 @@ export class GroupsService {
   if(userId===targetId)throw new BadRequestException('Use a opção sair do grupo');
   const target=await this.member(tx,id,targetId);
   if(target.role==='ADMIN')throw new ForbiddenException('Não é possível remover outro administrador');
+  await tx.task.updateMany({where:{groupId:id,assigneeId:targetId},data:{assigneeId:null}});
   await tx.groupMember.delete({where:{groupId_userId:{groupId:id,userId:targetId}}});return {ok:true};
  });}
  async leave(userId:string,id:string){return this.locked(id,async tx=>{
   const row=await this.member(tx,id,userId);
   if(row.role==='ADMIN'&&await tx.groupMember.count({where:{groupId:id,role:'ADMIN'}})<=1)throw new ConflictException('Transfira a administração ou exclua o grupo');
+  await tx.task.updateMany({where:{groupId:id,assigneeId:userId},data:{assigneeId:null}});
   await tx.groupMember.delete({where:{groupId_userId:{groupId:id,userId}}});return {ok:true};
  });}
  async transfer(userId:string,id:string,targetId:string){return this.locked(id,async tx=>{

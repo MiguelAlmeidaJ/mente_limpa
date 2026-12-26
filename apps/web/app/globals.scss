@@ -106,3 +106,24 @@ label{display:grid;gap:6px;font-weight:550}
 .danger-button{background:var(--surface);color:var(--danger);border-color:var(--line)}
 .invite-code{display:grid;gap:8px;margin:16px 0;max-width:560px}
 .invite-code input{font-family:monospace}
+
+.task-toolbar{justify-content:space-between;margin-bottom:16px}
+.task-filters{display:grid;gap:12px;margin-bottom:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.task-filters label:first-child{grid-column:1/-1}
+.task-row{display:flex;align-items:flex-start;gap:10px;padding:16px;min-width:0}
+.task-row+.task-row{border-top:1px solid var(--line)}
+.task-check{background:transparent;color:var(--muted);padding:0;width:40px;flex:none;font-size:21px}
+.task-check.done{color:var(--accent)}
+.task-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.task-copy p{color:var(--muted);white-space:pre-wrap;font-size:13px;margin:5px 0}
+.task-meta{display:flex;gap:5px 12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:6px 0}
+.task-meta span{display:inline-flex;align-items:center;gap:4px}
+.priority-high{color:var(--danger);font-weight:650}
+.completed-title{text-decoration:line-through;color:var(--muted)}
+.task-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.task-actions button{width:36px;padding:6px}
+.task-status{font-size:12px;color:var(--muted);max-width:190px;margin-top:10px}
+.today-tasks{display:grid}
+.today-tasks button{text-align:left;overflow-wrap:anywhere}
+@media(min-width:700px){.task-filters{grid-template-columns:2fr 1fr 1fr}.task-filters label:first-child{grid-column:auto}}
+@media(max-width:380px){.task-row{flex-wrap:wrap}.task-actions{margin-left:auto}}
