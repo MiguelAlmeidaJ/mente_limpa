@@ -1,0 +1,3 @@
+# Fase 6 — Pensamentos
+
+Perfil social com @username único opcional para usuários existentes, biografia, busca por prefixo de username, seguir/deixar de seguir, feed cronológico paginado, texto até 250 pontos de código Unicode, curtidas e exclusão pelo autor. Privacidade padrão: somente eu; seguidores ou um grupo específico. Sem posts públicos, imagens, comentários ou recomendações algorítmicas nesta versão. Acesso a posts de grupo exige associação atual, inclusive para o autor. A exclusão de grupo elimina seus posts. Pendentes: bloquear/denunciar, moderação, aprovação de seguidores, listas detalhadas de seguidores e validação de segurança antes de produção.

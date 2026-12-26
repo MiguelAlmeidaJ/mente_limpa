@@ -8,6 +8,12 @@ datasource db {
 model User {
   id String @id @default(uuid())
   name String
+  username String? @unique
+  bio String @default("")
+  thoughts Thought[]
+  likes ThoughtLike[]
+  following Follow[] @relation("Following")
+  followers Follow[] @relation("Followers")
   email String @unique
   passwordHash String
   emailVerifiedAt DateTime?
@@ -51,6 +57,7 @@ model Group {
   invitations GroupInvitation[]
   tasks Task[]
   events Event[]
+  thoughts Thought[]
 }
 model GroupMember {
   groupId String
@@ -119,4 +126,41 @@ model Event {
   group Group? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   @@index([creatorId, startsAt])
   @@index([groupId, startsAt])
+}
+
+enum ThoughtAudience {
+  PRIVATE
+  FOLLOWERS
+  GROUP
+}
+model Thought {
+  id String @id @default(uuid())
+  body String
+  audience ThoughtAudience @default(PRIVATE)
+  authorId String
+  groupId String?
+  createdAt DateTime @default(now())
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  group Group? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  likes ThoughtLike[]
+  @@index([authorId, createdAt])
+  @@index([groupId, createdAt])
+  @@index([createdAt, id])
+}
+model Follow {
+  followerId String
+  followingId String
+  createdAt DateTime @default(now())
+  follower User @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
+  @@id([followerId, followingId])
+  @@index([followingId])
+}
+model ThoughtLike {
+  thoughtId String
+  userId String
+  thought Thought @relation(fields: [thoughtId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([thoughtId, userId])
+  @@index([userId])
 }
