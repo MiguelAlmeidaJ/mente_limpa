@@ -4,6 +4,7 @@ import { FiHome, FiCheckSquare, FiCalendar, FiUsers, FiMessageCircle, FiUser, Fi
 import AccountForm from './account-form';
 import TasksPanel, { TodayTasks } from './tasks-panel';
 import CalendarPanel, { TodayEvents } from './calendar-panel';
+import Notifications from './notifications';
 import SocialPanel from './social-panel';
 import GroupsPanel from './groups-panel';
 import Brand from './brand';
@@ -30,7 +31,7 @@ export default function Dashboard({name,email,verified}:{name:string;email:strin
       <button className="nav-item profile-link" onClick={()=>setProfile(true)}><FiSettings aria-hidden/> Configurações</button>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div className="mobile-brand"><Brand/></div><span className="desktop-label">{profile?'Meu perfil':current.name}</span><div className="topbar-actions"><ThemeControl/><button className="avatar" aria-label="Abrir meu perfil" onClick={()=>setProfile(true)}><FiUser aria-hidden/></button></div></header>
+      <header className="topbar"><div className="mobile-brand"><Brand/></div><span className="desktop-label">{profile?'Meu perfil':current.name}</span><div className="topbar-actions"><ThemeControl/><Notifications navigate={navigate}/><button className="avatar" aria-label="Abrir meu perfil" onClick={()=>setProfile(true)}><FiUser aria-hidden/></button></div></header>
       <main id="content" className="dashboard-content" tabIndex={-1}>
       {profile?<><h1>Configurações</h1><section className="card"><p><strong>Nome:</strong> {name}</p><p><strong>E-mail:</strong> {email}</p><p>{verified?'E-mail confirmado':'E-mail ainda não confirmado'}</p><Logout/></section>{!verified&&<AccountForm mode="resend-verification"/>}<section className="card"><h2>Aparência</h2><p className="muted">Preferência deste navegador.</p><ThemeControl/></section><AccountForm mode="change-password"/></>:active===0?<><div className="page-heading"><h1>Meu dia</h1><p className="muted">Olá, {name.split(" ")[0]}.</p></div><div className="overview"><TodayEvents open={()=>navigate(2)}/><TodayTasks open={()=>navigate(1)}/></div><h2 className="section-title">Seus espaços</h2><div className="tiles">{sections.slice(1).map(({name:label,Icon,description},i)=><button className="tile" key={label} onClick={()=>navigate(i+1)}><span className="space-icon"><Icon aria-hidden/></span><span className="space-copy"><strong>{label}</strong><small>{description}</small></span><FiChevronRight aria-hidden/></button>)}</div></>:active===1?<TasksPanel/>:active===2?<CalendarPanel openTasks={()=>navigate(1)}/>:active===3?<GroupsPanel/>:<SocialPanel/>}
       </main>

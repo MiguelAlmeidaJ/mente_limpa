@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException, ConflictException, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomBytes, createHash } from 'node:crypto';
+import { notify } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma.service';
 import type { GroupDto } from './groups.dto';
 const digest=(code:string)=>createHash('sha256').update(code).digest('hex');
@@ -47,6 +48,8 @@ export class GroupsService {
    const consumed=await tx.groupInvitation.deleteMany({where:{id:valid.id,digest:key,expiresAt:{gt:new Date()}}});
    if(consumed.count!==1)throw new BadRequestException('Convite inválido, utilizado ou expirado');
    await tx.groupMember.create({data:{groupId:valid.groupId,userId,role:'MEMBER'}});
+   const admins=await tx.groupMember.findMany({where:{groupId:valid.groupId,role:'ADMIN'},select:{userId:true}});
+   for(const admin of admins)await notify(tx,admin.userId,'GROUP_JOIN',valid.groupId,'join:'+valid.groupId+':'+userId+':'+valid.id);
    return {id:valid.groupId};
   });
  }

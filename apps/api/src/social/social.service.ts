@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { notify } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma.service';
 import type { ProfileDto,ThoughtDto,FeedDto } from './social.dto';
 const publicProfile={id:true,name:true,username:true,bio:true} as const;
@@ -10,7 +11,7 @@ export class SocialService {
  async me(id:string){return this.db.user.findUniqueOrThrow({where:{id},select:{...publicProfile,_count:{select:{followers:true,following:true}}}});}
  async profile(id:string,dto:ProfileDto){try{return await this.db.user.update({where:{id},data:dto,select:publicProfile});}catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError&&e.code==='P2002')throw new ConflictException('Nome de usuário já utilizado');throw e;}}
  async search(id:string,q:string){const rows=await this.db.user.findMany({where:{id:{not:id},username:{startsWith:q.toLowerCase()}},select:{...publicProfile,followers:{where:{followerId:id},select:{followerId:true}},_count:{select:{followers:true,following:true}}},take:30,orderBy:{username:'asc'}});return rows.map(({followers,...p})=>({...p,isFollowing:followers.length>0}));}
- async follow(id:string,target:string){if(id===target)throw new BadRequestException('Não é possível seguir a própria conta');const user=await this.db.user.findFirst({where:{id:target,username:{not:null}},select:{id:true}});if(!user)throw new NotFoundException('Perfil não encontrado');await this.db.follow.upsert({where:{followerId_followingId:{followerId:id,followingId:target}},create:{followerId:id,followingId:target},update:{}});return {ok:true};}
+ async follow(id:string,target:string){if(id===target)throw new BadRequestException('Não é possível seguir a própria conta');const user=await this.db.user.findFirst({where:{id:target,username:{not:null}},select:{id:true}});if(!user)throw new NotFoundException('Perfil não encontrado');await this.db.$transaction(async tx=>{const created=await tx.follow.createMany({data:[{followerId:id,followingId:target}],skipDuplicates:true});if(created.count)await notify(tx,target,'FOLLOW',id,'follow:'+id);});return {ok:true};}
  async unfollow(id:string,target:string){await this.db.follow.deleteMany({where:{followerId:id,followingId:target}});return {ok:true};}
  async feed(id:string,dto:FeedDto){
  const scope:Prisma.ThoughtWhereInput=dto.scope==='MINE'?{authorId:id}:dto.scope==='FOLLOWING'?{audience:'FOLLOWERS',authorId:{not:id}}:dto.scope==='GROUPS'?{audience:'GROUP'}:{};
@@ -32,7 +33,7 @@ export class SocialService {
  if(initial.groupId)await tx.$queryRaw `SELECT id FROM "Group" WHERE id = ${initial.groupId} FOR UPDATE`;
  const post=await tx.thought.findFirst({where:{id:thoughtId,...this.visible(id)},select:{id:true}});
  if(!post)throw new NotFoundException('Pensamento não encontrado');
- if(liked)await tx.thoughtLike.upsert({where:{thoughtId_userId:{thoughtId,userId:id}},create:{thoughtId,userId:id},update:{}});
+ if(liked){const created=await tx.thoughtLike.createMany({data:[{thoughtId,userId:id}],skipDuplicates:true});if(created.count&&initial.authorId!==id)await notify(tx,initial.authorId,'LIKE',thoughtId,'like:'+thoughtId+':'+id);}
  else await tx.thoughtLike.deleteMany({where:{thoughtId,userId:id}});
  return {ok:true};
  });}

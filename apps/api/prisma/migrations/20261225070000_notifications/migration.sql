@@ -1,0 +1,5 @@
+CREATE TYPE "NotificationKind" AS ENUM ('TASK_ASSIGNED','TASK_DUE','EVENT_SOON','GROUP_JOIN','FOLLOW','LIKE');
+CREATE TABLE "Notification" ("id" TEXT PRIMARY KEY,"userId" TEXT NOT NULL,"kind" "NotificationKind" NOT NULL,"sourceId" TEXT NOT NULL,"dedupeKey" TEXT NOT NULL,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"readAt" TIMESTAMP(3),CONSTRAINT "Notification_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE UNIQUE INDEX "Notification_userId_dedupeKey_key" ON "Notification"("userId","dedupeKey");
+CREATE INDEX "Notification_userId_createdAt_idx" ON "Notification"("userId","createdAt");
+CREATE TABLE "NotificationPreference" ("userId" TEXT PRIMARY KEY,"tasks" BOOLEAN NOT NULL DEFAULT true,"events" BOOLEAN NOT NULL DEFAULT true,"groups" BOOLEAN NOT NULL DEFAULT true,"social" BOOLEAN NOT NULL DEFAULT true,CONSTRAINT "NotificationPreference_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE);

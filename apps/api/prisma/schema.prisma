@@ -23,6 +23,8 @@ model User {
   createdTasks Task[] @relation("TaskCreator")
   assignedTasks Task[] @relation("TaskAssignee")
   events Event[]
+  notifications Notification[]
+  notificationPreference NotificationPreference?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -163,4 +165,33 @@ model ThoughtLike {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@id([thoughtId, userId])
   @@index([userId])
+}
+
+enum NotificationKind {
+  TASK_ASSIGNED
+  TASK_DUE
+  EVENT_SOON
+  GROUP_JOIN
+  FOLLOW
+  LIKE
+}
+model Notification {
+  id String @id @default(uuid())
+  userId String
+  kind NotificationKind
+  sourceId String
+  dedupeKey String
+  createdAt DateTime @default(now())
+  readAt DateTime?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+}
+model NotificationPreference {
+  userId String @id
+  tasks Boolean @default(true)
+  events Boolean @default(true)
+  groups Boolean @default(true)
+  social Boolean @default(true)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

@@ -46,6 +46,15 @@ test('reset de uso único e isolamento de grupos',async()=>{
  const done=await call('/tasks/'+taskId+'/status','PATCH',{status:'DONE'},outsider.accessToken);
  assert.equal(done.status,200);
  assert.ok((await done.json()).completedAt);
+ const alerts=await (await call('/notifications','GET',undefined,outsider.accessToken)).json();
+ assert.ok(alerts.items.some(n=>n.kind==='TASK_ASSIGNED'));assert.ok(alerts.unread>0);
+ const alert=alerts.items.find(n=>n.kind==='TASK_ASSIGNED');
+ assert.equal((await call('/notifications/'+alert.id+'/read','PUT',undefined,owner.accessToken)).status,200);
+ assert.equal((await (await call('/notifications','GET',undefined,outsider.accessToken)).json()).items.find(n=>n.id===alert.id).readAt,null);
+ assert.equal((await call('/notifications/'+alert.id+'/read','PUT',undefined,outsider.accessToken)).status,200);
+ assert.ok((await (await call('/notifications','GET',undefined,outsider.accessToken)).json()).items.find(n=>n.id===alert.id).readAt);
+ assert.equal((await call('/notifications/preferences','PUT',{tasks:false,events:true,groups:true,social:true},outsider.accessToken)).status,200);
+ assert.ok(!(await (await call('/notifications','GET',undefined,outsider.accessToken)).json()).items.some(n=>n.kind==='TASK_ASSIGNED'));
  const visible=await (await call('/tasks','GET',undefined,outsider.accessToken)).json();
  assert.ok(visible.some(t=>t.id===taskId));
  assert.ok(!visible.some(t=>t.id===personalId));

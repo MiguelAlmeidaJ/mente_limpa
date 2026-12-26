@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { Prisma, TaskStatus, type Task } from '@prisma/client';
+import { notify } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma.service';
 import type { CreateTaskDto,UpdateTaskDto } from './tasks.dto';
 const include={group:{select:{id:true,name:true}},assignee:{select:{id:true,name:true}},creator:{select:{id:true,name:true}}} as const;
@@ -22,7 +23,9 @@ export class TasksService {
  async create(userId:string,dto:CreateTaskDto){return this.db.$transaction(async tx=>{
  if(dto.groupId)await this.lockGroup(tx,dto.groupId,userId);
  const assigneeId=await this.assignee(tx,dto.groupId,userId,dto.assigneeId);
- return tx.task.create({data:{...dto,creatorId:userId,assigneeId,dueAt:dto.dueAt?new Date(dto.dueAt):null},include});
+ const task=await tx.task.create({data:{...dto,creatorId:userId,assigneeId,dueAt:dto.dueAt?new Date(dto.dueAt):null},include});
+ if(assigneeId&&assigneeId!==userId)await notify(tx,assigneeId,'TASK_ASSIGNED',task.id,'assigned:'+task.id+':'+task.updatedAt.toISOString());
+ return task;
  });}
  private async locked<T>(userId:string,id:string,work:(tx:Prisma.TransactionClient,task:Task,manager:boolean)=>Promise<T>){
  return this.db.$transaction(async tx=>{
@@ -38,7 +41,9 @@ export class TasksService {
  async update(userId:string,id:string,dto:UpdateTaskDto){return this.locked(userId,id,async(tx,task,manager)=>{
  if(!manager)throw new ForbiddenException('Sem permissão para editar');
  const {assigneeId,dueAt,...data}=dto;
- return tx.task.update({where:{id},data:{...data,...(assigneeId!==undefined?{assigneeId:await this.assignee(tx,task.groupId,userId,assigneeId)}:{}),...(dueAt!==undefined?{dueAt:dueAt?new Date(dueAt):null}:{})},include});
+ const updated=await tx.task.update({where:{id},data:{...data,...(assigneeId!==undefined?{assigneeId:await this.assignee(tx,task.groupId,userId,assigneeId)}:{}),...(dueAt!==undefined?{dueAt:dueAt?new Date(dueAt):null}:{})},include});
+ if(updated.assigneeId&&updated.assigneeId!==userId&&updated.assigneeId!==task.assigneeId)await notify(tx,updated.assigneeId,'TASK_ASSIGNED',id,'assigned:'+id+':'+updated.updatedAt.toISOString());
+ return updated;
  });}
  async status(userId:string,id:string,status:TaskStatus){return this.locked(userId,id,async(tx,task,manager)=>{
  if(!manager&&task.assigneeId!==userId)throw new ForbiddenException('Sem permissão para alterar o status');
