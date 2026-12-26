@@ -43,6 +43,13 @@ test('reset de uso único e isolamento de grupos',async()=>{
  assert.equal(shared.status,201);
  const taskId=(await shared.json()).id;
  assert.equal((await call('/tasks/'+taskId,'PATCH',{title:'Sem permissão'},outsider.accessToken)).status,403);
+ const sub=await call('/tasks/'+taskId+'/subtasks','POST',{title:'Etapa 1'},owner.accessToken);assert.equal(sub.status,201);
+ const subId=(await sub.json()).id;
+ assert.equal((await call('/tasks/'+taskId+'/subtasks','POST',{title:'Não autorizado'},outsider.accessToken)).status,403);
+ assert.equal((await call('/tasks/'+taskId+'/subtasks/'+subId,'PATCH',{title:'Não autorizado'},outsider.accessToken)).status,403);
+ assert.equal((await call('/tasks/'+taskId+'/subtasks/'+subId,'PATCH',{done:true},outsider.accessToken)).status,200);
+ assert.equal((await call('/tasks/'+taskId+'/subtasks/'+subId,'DELETE',undefined,outsider.accessToken)).status,403);
+ assert.equal((await db.subtask.findUnique({where:{id:subId}})).done,true);
  const done=await call('/tasks/'+taskId+'/status','PATCH',{status:'DONE'},outsider.accessToken);
  assert.equal(done.status,200);
  assert.ok((await done.json()).completedAt);

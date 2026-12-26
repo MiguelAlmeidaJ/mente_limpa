@@ -6,3 +6,6 @@ export const updateTaskSchema=z.object(fields).partial().strict().refine(v=>Obje
 export const statusSchema=z.object({status:taskStatus}).strict();
 export type CreateTaskDto=z.infer<typeof createTaskSchema>;
 export type UpdateTaskDto=z.infer<typeof updateTaskSchema>;
+
+export const subtaskCreateSchema=z.object({title:z.string().trim().min(1).max(120)}).strict();
+export const subtaskUpdateSchema=z.object({title:z.string().trim().min(1).max(120).optional(),done:z.boolean().optional()}).strict().refine(v=>Object.keys(v).length>0);

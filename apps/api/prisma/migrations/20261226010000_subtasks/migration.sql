@@ -1,0 +1,2 @@
+CREATE TABLE "Subtask" ("id" TEXT PRIMARY KEY,"taskId" TEXT NOT NULL,"title" TEXT NOT NULL,"done" BOOLEAN NOT NULL DEFAULT false,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "Subtask_taskId_fkey" FOREIGN KEY ("taskId") REFERENCES "Task"("id") ON DELETE CASCADE ON UPDATE CASCADE,CONSTRAINT "Subtask_title_length" CHECK (char_length("title") BETWEEN 1 AND 120));
+CREATE INDEX "Subtask_taskId_createdAt_idx" ON "Subtask"("taskId","createdAt");

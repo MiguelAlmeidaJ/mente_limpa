@@ -3,7 +3,7 @@ import { Prisma, TaskStatus, type Task } from '@prisma/client';
 import { notify } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma.service';
 import type { CreateTaskDto,UpdateTaskDto } from './tasks.dto';
-const include={group:{select:{id:true,name:true}},assignee:{select:{id:true,name:true}},creator:{select:{id:true,name:true}}} as const;
+const include={subtasks:{orderBy:[{createdAt:'asc'},{id:'asc'}],select:{id:true,title:true,done:true}},group:{select:{id:true,name:true}},assignee:{select:{id:true,name:true}},creator:{select:{id:true,name:true}}} satisfies Prisma.TaskInclude;
 @Injectable()
 export class TasksService {
  constructor(private db:PrismaService){}
@@ -49,6 +49,9 @@ export class TasksService {
  if(!manager&&task.assigneeId!==userId)throw new ForbiddenException('Sem permissão para alterar o status');
  return tx.task.update({where:{id},data:{status,completedAt:status==='DONE'?task.completedAt||new Date():null},include});
  });}
+ async addSubtask(userId:string,id:string,title:string){return this.locked(userId,id,async(tx,task,manager)=>{if(!manager)throw new ForbiddenException('Sem permissão para adicionar subtarefas');if(await tx.subtask.count({where:{taskId:task.id}})>=50)throw new BadRequestException('Limite de 50 subtarefas');return tx.subtask.create({data:{taskId:task.id,title}});});}
+ async updateSubtask(userId:string,id:string,subId:string,data:{title?:string;done?:boolean}){return this.locked(userId,id,async(tx,task,manager)=>{if(!manager&&(task.assigneeId!==userId||data.title!==undefined))throw new ForbiddenException('Sem permissão para alterar subtarefa');const result=await tx.subtask.updateMany({where:{id:subId,taskId:task.id},data});if(!result.count)throw new NotFoundException('Subtarefa não encontrada');return {ok:true};});}
+ async deleteSubtask(userId:string,id:string,subId:string){return this.locked(userId,id,async(tx,task,manager)=>{if(!manager)throw new ForbiddenException('Sem permissão para excluir subtarefa');const result=await tx.subtask.deleteMany({where:{id:subId,taskId:task.id}});if(!result.count)throw new NotFoundException('Subtarefa não encontrada');return {ok:true};});}
  async delete(userId:string,id:string){return this.locked(userId,id,async(tx,task,manager)=>{
  if(!manager)throw new ForbiddenException('Sem permissão para excluir');
  await tx.task.delete({where:{id:task.id}});return {ok:true};
