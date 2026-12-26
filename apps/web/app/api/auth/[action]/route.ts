@@ -23,7 +23,7 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{action:stri
  return clear(NextResponse.json({ok:true}));
  }
  if(action==='refresh'&&!refreshToken)return clear(NextResponse.json({message:'Sessão expirada.'},{status:401}));
- const upstream=await fetch(base()+'/auth/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:action==='refresh'?JSON.stringify({refreshToken}):await req.text(),cache:'no-store'});
+ const upstream=await fetch(base()+'/auth/'+action,{method:'POST',headers:{'Content-Type':'application/json','User-Agent':(req.headers.get('user-agent')||'').slice(0,300)},body:action==='refresh'?JSON.stringify({refreshToken}):await req.text(),cache:'no-store'});
  if(!upstream.ok)return NextResponse.json({message:'Não foi possível autenticar. Confira os dados.'},{status:upstream.status});
  const data=z.object({accessToken:z.string(),refreshToken:z.string()}).parse(await upstream.json());
  const res=NextResponse.json({ok:true});

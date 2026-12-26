@@ -31,3 +31,22 @@ test('rotação de refresh e revogação',async()=>{
  assert.equal((await call('refresh','POST',{refreshToken:next.refreshToken})).status,401);
  assert.equal((await call('me','GET',undefined,next.accessToken)).status,401);
 });
+
+test('sessões: isolamento, revogação remota e histórico',async()=>{
+ const email=randomUUID()+'@example.test',password='Test-password-123!';
+ const a=await (await call('register','POST',{name:'Sessões',email,password})).json();
+ const b=await (await call('login','POST',{email,password})).json();
+ const c=await (await call('login','POST',{email,password})).json();
+ const listed=await call('sessions','GET',undefined,a.accessToken);assert.equal(listed.status,200);
+ const sessions=await listed.json();assert.equal(sessions.length,3);assert.equal(sessions.filter(s=>s.current).length,1);assert.ok(sessions.every(s=>!('refresh' in s)));
+ const other=await (await call('register','POST',{name:'Outra conta',email:randomUUID()+'@example.test',password})).json();
+ const id=b.refreshToken.split('.')[0];
+ assert.equal((await call('sessions/'+id,'DELETE',undefined,other.accessToken)).status,404);
+ assert.equal((await call('sessions/'+id,'DELETE',undefined,a.accessToken)).status,200);
+ assert.equal((await call('me','GET',undefined,b.accessToken)).status,401);
+ assert.equal((await call('refresh','POST',{refreshToken:b.refreshToken})).status,401);
+ assert.equal((await call('sessions/others','DELETE',undefined,a.accessToken)).status,200);
+ assert.equal((await call('me','GET',undefined,c.accessToken)).status,401);
+ assert.equal((await call('me','GET',undefined,a.accessToken)).status,200);
+ const history=await (await call('security-history','GET',undefined,a.accessToken)).json();assert.ok(history.some(h=>h.kind==='SESSION_REVOKED'));assert.ok(history.some(h=>h.kind==='SESSIONS_REVOKED'));
+});

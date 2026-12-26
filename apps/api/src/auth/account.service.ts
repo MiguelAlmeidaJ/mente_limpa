@@ -28,6 +28,7 @@ export class AccountService {
    const used=await tx.accountToken.deleteMany({where:{id:entry.id,digest:entry.digest,purpose:entry.purpose,expiresAt:{gt:new Date()}}});
    if(used.count!==1)throw new BadRequestException('Link inválido ou expirado');
    await tx.user.update({where:{id:entry.userId},data:{emailVerifiedAt:new Date()}});
+   await tx.securityEvent.create({data:{userId:entry.userId,kind:'EMAIL_VERIFIED'}});
   });
   return {ok:true};
  }
@@ -44,6 +45,7 @@ export class AccountService {
    const used=await tx.accountToken.deleteMany({where:{id:entry.id,digest:entry.digest,purpose:entry.purpose,expiresAt:{gt:new Date()}}});
    if(used.count!==1)throw new BadRequestException('Link inválido ou expirado');
    await tx.user.update({where:{id:entry.userId},data:{passwordHash,sessionVersion:{increment:1}}});
+   await tx.securityEvent.create({data:{userId:entry.userId,kind:'PASSWORD_RESET'}});
   });
   return {ok:true};
  }
@@ -55,6 +57,7 @@ export class AccountService {
    const updated=await tx.user.updateMany({where:{id,sessionVersion:user.sessionVersion},data:{passwordHash,sessionVersion:{increment:1}}});
    if(updated.count!==1)throw new UnauthorizedException('Sessão inválida');
    await tx.accountToken.deleteMany({where:{userId:id,purpose:'reset'}});
+   await tx.securityEvent.create({data:{userId:id,kind:'PASSWORD_CHANGED'}});
   });
   return {ok:true};
  }

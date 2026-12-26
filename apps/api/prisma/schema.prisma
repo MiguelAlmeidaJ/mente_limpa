@@ -25,6 +25,7 @@ model User {
   emailVerifiedAt DateTime?
   sessionVersion Int @default(0)
   accountTokens AccountToken[]
+  securityEvents SecurityEvent[]
   groupMemberships GroupMember[]
   createdTasks Task[] @relation("TaskCreator")
   assignedTasks Task[] @relation("TaskAssignee")
@@ -235,4 +236,13 @@ model ThoughtReport {
  reporter User @relation(fields:[reporterId], references:[id], onDelete:Cascade)
  thought Thought @relation(fields:[thoughtId], references:[id], onDelete:Cascade)
  @@unique([reporterId,thoughtId])
+}
+
+model SecurityEvent {
+ id String @id @default(uuid())
+ userId String
+ kind String
+ createdAt DateTime @default(now())
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ @@index([userId,createdAt])
 }
