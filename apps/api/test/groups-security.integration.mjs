@@ -126,6 +126,13 @@ test('reset de uso único e isolamento de grupos',async()=>{
  assert.equal((await call('/social/thoughts/'+privatePostId+'/like','PUT',undefined,outsider.accessToken)).status,404);
  assert.equal((await call('/social/thoughts/'+followerPostId+'/like','PUT',undefined,outsider.accessToken)).status,404);
  assert.equal((await call('/social/following/'+owner.id,'PUT',undefined,outsider.accessToken)).status,200);
+ const globalFeed=await call('/search?q=seguidores&scope=thoughts','GET',undefined,outsider.accessToken);
+ assert.equal(globalFeed.status,200);assert.ok((await globalFeed.json()).items.some(p=>p.id===followerPostId));
+ assert.equal((await call('/search/thoughts/'+privatePostId,'GET',undefined,outsider.accessToken)).status,404);
+ assert.equal((await call('/search/thoughts/'+followerPostId,'GET',undefined,outsider.accessToken)).status,200);
+ assert.equal((await call('/search/tasks/'+personalId,'GET',undefined,outsider.accessToken)).status,404);
+ assert.equal((await call('/search?q=a','GET',undefined,outsider.accessToken)).status,400);
+
  const socialFeed=await (await call('/social/thoughts','GET',undefined,outsider.accessToken)).json();
  assert.ok(socialFeed.items.some(p=>p.id===followerPostId));assert.ok(!socialFeed.items.some(p=>p.id===privatePostId));
  assert.equal((await call('/social/thoughts/'+followerPostId+'/like','PUT',undefined,outsider.accessToken)).status,200);
@@ -133,6 +140,7 @@ test('reset de uso único e isolamento de grupos',async()=>{
  assert.equal(await db.thoughtLike.count({where:{thoughtId:followerPostId}}),1);
  assert.equal((await call('/social/thoughts/'+followerPostId,'DELETE',undefined,outsider.accessToken)).status,404);
  assert.equal((await call('/social/following/'+owner.id,'DELETE',undefined,outsider.accessToken)).status,200);
+ assert.equal((await call('/search/thoughts/'+followerPostId,'GET',undefined,outsider.accessToken)).status,404);
  assert.equal((await call('/social/thoughts/'+followerPostId+'/like','PUT',undefined,outsider.accessToken)).status,404);
  assert.equal((await call('/social/thoughts/'+followerPostId,'DELETE',undefined,owner.accessToken)).status,200);
  const token=randomBytes(32).toString('hex');

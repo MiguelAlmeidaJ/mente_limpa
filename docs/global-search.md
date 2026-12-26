@@ -1,0 +1,3 @@
+# Busca global
+
+Busca autenticada por título/descrição de tarefas, compromissos e grupos; local de compromisso; texto dos pensamentos e prefixo de username. Até 8 resultados por categoria, debounce de 350 ms, cancelamento de requisições antigas, filtros, teclado e detalhes revalidados na API. Sem exposição de e-mail. Detalhes são somente leitura e levam ao módulo; edição direta e links profundos pendentes. Busca textual simples PostgreSQL, sem IA, sem ranking semântico, sem normalização de acentos; índices especializados e paginação pendentes. Nenhuma dependência ou migração. Testes de privacidade adicionados. Validar CI e navegador.
