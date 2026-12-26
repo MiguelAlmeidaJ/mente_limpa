@@ -24,6 +24,21 @@ export class GroupsService {
  async list(userId:string){const rows=await this.db.groupMember.findMany({where:{userId},include:{group:{include:{_count:{select:{members:true}}}}},orderBy:{joinedAt:'desc'}});return rows.map(row=>({...row.group,role:row.role}));}
  async create(userId:string,dto:GroupDto){return this.db.group.create({data:{...dto,members:{create:{userId,role:'ADMIN'}}}});}
  async detail(userId:string,id:string){const group=await this.db.group.findFirst({where:{id,members:{some:{userId}}},include:{members:{select:{userId:true,role:true,joinedAt:true,user:{select:{name:true}}}}}});if(!group)throw new NotFoundException('Grupo não encontrado');return {...group,myRole:group.members.find(m=>m.userId===userId)?.role,myId:userId};}
+ async overview(userId:string,id:string){return this.locked(id,async tx=>{
+ await this.member(tx,id,userId);
+ const now=new Date();
+ const [counts,overdue,members,tasks,events,thoughts,upcoming]=await Promise.all([
+ tx.task.groupBy({by:['status'],where:{groupId:id},_count:{_all:true}}),
+ tx.task.count({where:{groupId:id,status:{not:'DONE'},dueAt:{lt:now}}}),
+ tx.groupMember.count({where:{groupId:id}}),
+ tx.task.findMany({where:{groupId:id},select:{id:true,title:true,status:true,priority:true,dueAt:true,updatedAt:true,assignee:{select:{name:true}}},orderBy:[{updatedAt:'desc'},{id:'asc'}],take:50}),
+ tx.event.findMany({where:{groupId:id,endsAt:{gt:now}},select:{id:true,title:true,startsAt:true,endsAt:true,allDay:true},orderBy:[{startsAt:'asc'},{id:'asc'}],take:50}),
+ tx.thought.findMany({where:{groupId:id,audience:'GROUP'},select:{id:true,body:true,createdAt:true,author:{select:{name:true}}},orderBy:[{createdAt:'desc'},{id:'asc'}],take:10}),
+ tx.event.count({where:{groupId:id,endsAt:{gt:now}}})
+ ]);
+ const count=(status:string)=>counts.find(c=>c.status===status)?._count._all||0;
+ return {metrics:{todo:count('TODO'),inProgress:count('IN_PROGRESS'),done:count('DONE'),overdue,members,upcoming},tasks,events,thoughts};
+ });}
  async update(userId:string,id:string,dto:GroupDto){return this.locked(id,async tx=>{await this.member(tx,id,userId,true);return tx.group.update({where:{id},data:dto});});}
  async invite(userId:string,id:string){return this.locked(id,async tx=>{
   await this.member(tx,id,userId,true);

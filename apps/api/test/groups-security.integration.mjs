@@ -88,6 +88,9 @@ test('reset de uso único e isolamento de grupos',async()=>{
  assert.equal((await call('/events/'+allDayRecord.id,'DELETE',undefined,owner.accessToken)).status,200);
  const sharedEvent=await call('/events','POST',{...eventDto,groupId},owner.accessToken);assert.equal(sharedEvent.status,201);
  const eventId=(await sharedEvent.json()).id;
+ const overview=await call('/groups/'+groupId+'/overview','GET',undefined,outsider.accessToken);
+ assert.equal(overview.status,200);const workspace=await overview.json();
+ assert.ok(workspace.tasks.some(t=>t.id===taskId));assert.ok(workspace.events.some(e=>e.id===eventId));assert.ok(workspace.thoughts.some(t=>t.id===groupPostId));assert.equal(workspace.metrics.members,2);
  const eventList=await (await call(range,'GET',undefined,outsider.accessToken)).json();
  assert.ok(eventList.items.some(e=>e.id===eventId));
  assert.ok(!eventList.items.some(e=>e.id===privateEventId));
@@ -97,6 +100,7 @@ test('reset de uso único e isolamento de grupos',async()=>{
  assert.equal((await call('/groups/'+groupId+'/leave','POST',undefined,owner.accessToken)).status,409);
  assert.equal((await call('/groups/'+groupId+'/members/'+outsider.id,'DELETE',undefined,owner.accessToken)).status,200);
  assert.equal((await call('/groups/'+groupId,'GET',undefined,outsider.accessToken)).status,404);
+ assert.equal((await call('/groups/'+groupId+'/overview','GET',undefined,outsider.accessToken)).status,404);
  assert.equal((await call('/tasks/'+taskId+'/status','PATCH',{status:'TODO'},outsider.accessToken)).status,404);
  assert.equal((await db.task.findUnique({where:{id:taskId}})).assigneeId,null);
  assert.equal((await call('/social/thoughts/'+groupPostId+'/like','PUT',undefined,outsider.accessToken)).status,404);

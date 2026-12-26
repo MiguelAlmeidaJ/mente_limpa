@@ -54,6 +54,8 @@ model Group {
   name String
   description String @default("")
   kind GroupKind @default(OTHER)
+  color String @default("GREEN")
+  icon String @default("USERS")
   createdAt DateTime @default(now())
   members GroupMember[]
   invitations GroupInvitation[]

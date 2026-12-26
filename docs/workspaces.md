@@ -1,0 +1,3 @@
+# Workspaces
+
+Identidade por cor e ícone de catálogo, editável por administrador. Painel com contagens reais de tarefas por status, atrasos, membros e compromissos ainda não encerrados. Abas de visão geral, tarefas, agenda, pensamentos, membros e gerenciamento. Visões de conteúdo somente leitura; mutações permanecem nos módulos originais. Consulta de visão geral sob bloqueio de grupo e verificação de associação. Listas limitadas a 50 tarefas/eventos e 10 pensamentos. Atualização manual. Sem histórico de auditoria: pensamentos recentes não equivalem a log de atividades. Integração de cores com calendário, atalhos de criação por grupo, paginação e testes E2E pendentes. Migração aditiva e testes de integração escritos.

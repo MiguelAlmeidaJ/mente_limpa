@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 const uuid='[0-9a-f-]{36}';
 const routes:Record<string,RegExp>={
- GET:new RegExp('^(?:|'+uuid+'(?:/invitations)?)$','i'),
+ GET:new RegExp('^(?:|'+uuid+'(?:/(?:invitations|overview))?)$','i'),
  POST:new RegExp('^(?:|join|'+uuid+'/(?:invitations|leave|transfer/'+uuid+'))$','i'),
  PUT:new RegExp('^'+uuid+'$','i'),
  DELETE:new RegExp('^'+uuid+'(?:/(?:invitations|members)/'+uuid+')?$','i')
