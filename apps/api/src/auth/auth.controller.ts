@@ -34,6 +34,14 @@ export class AuthController {
  reset(@Body() body:unknown){const dto=parse(z.object({token:z.string().regex(/^[a-f0-9]{64}$/),password:z.string().min(12).max(128)}).strict(),body);return this.accounts.reset(dto.token,dto.password);}
  @Post('change-password') @HttpCode(200) @UseGuards(AuthGuard) @Throttle({default:{limit:5,ttl:60000}})
  change(@Req() req:AuthRequest,@Body() body:unknown){const dto=parse(z.object({currentPassword:z.string().min(12).max(128),password:z.string().min(12).max(128)}).strict(),body);return this.accounts.change(req.user.sub,dto.currentPassword,dto.password);}
+ @Get('mfa-status') @UseGuards(AuthGuard)
+ mfaStatus(@Req() req:AuthRequest){return this.auth.mfaStatus(req.user.sub);}
+ @Post('mfa-setup') @HttpCode(200) @UseGuards(AuthGuard) @Throttle({default:{limit:5,ttl:60000}})
+ setup(@Req() req:AuthRequest,@Body() body:unknown){const d=parse(z.object({password:z.string().min(12).max(128)}).strict(),body);return this.auth.beginMfa(req.user.sub,req.user.version,d.password);}
+ @Post('mfa-enable') @HttpCode(200) @UseGuards(AuthGuard) @Throttle({default:{limit:5,ttl:60000}})
+ enable(@Req() req:AuthRequest,@Body() body:unknown){const d=parse(z.object({password:z.string().min(12).max(128),setupToken:z.string().max(2000),code:z.string().regex(/^\d{6}$/)}).strict(),body);return this.auth.enableMfa(req.user.sub,req.user.version,d.setupToken,d.code,d.password);}
+ @Post('mfa-disable') @HttpCode(200) @UseGuards(AuthGuard) @Throttle({default:{limit:5,ttl:60000}})
+ disable(@Req() req:AuthRequest,@Body() body:unknown){const d=parse(z.object({password:z.string().min(12).max(128),code:z.string().trim().min(6).max(40)}).strict(),body);return this.auth.disableMfa(req.user.sub,req.user.version,d.password,d.code);}
  @Get('sessions') @UseGuards(AuthGuard)
  listSessions(@Req() req:AuthRequest){return this.sessions.list(req.user.sub+':'+req.user.version,req.user.jti);}
  @Get('security-history') @UseGuards(AuthGuard)

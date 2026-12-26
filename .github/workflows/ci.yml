@@ -26,6 +26,7 @@ jobs:
       DATABASE_URL: postgresql://mente:ci-only-password@localhost:5432/mente_limpa
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: ci-only-secret-not-for-production-123456789
+      MFA_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,6 +48,7 @@ jobs:
             pnpm install --no-frozen-lockfile
           fi
       - run: pnpm build
+      - run: node --test apps/api/test/totp.test.mjs
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm db:deploy

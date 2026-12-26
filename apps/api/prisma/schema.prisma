@@ -24,6 +24,9 @@ model User {
   passwordHash String
   emailVerifiedAt DateTime?
   sessionVersion Int @default(0)
+  totpSecret String?
+  totpLastStep BigInt @default(-1)
+  recoveryCodes RecoveryCode[]
   platformRole PlatformRole @default(USER)
   suspendedAt DateTime?
   accountTokens AccountToken[]
@@ -288,4 +291,11 @@ model AdminAction {
  reason String
  createdAt DateTime @default(now())
  @@index([createdAt,id])
+}
+
+model RecoveryCode {
+ userId String
+ digest String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ @@id([userId,digest])
 }
