@@ -1,41 +1,32 @@
 'use client';
-import { useState } from 'react';
-import { FiHome, FiCheckSquare, FiCalendar, FiUsers, FiMessageCircle, FiUser, FiSettings, FiChevronRight } from 'react-icons/fi';
+import {useEffect,useState,useCallback,useRef} from 'react';
+import {FiHome,FiCheckSquare,FiCalendar,FiUsers,FiMessageCircle,FiSettings,FiSearch,FiPlus,FiX,FiChevronRight} from 'react-icons/fi';
 import AccountForm from './account-form';
-import TasksPanel, { TodayTasks } from './tasks-panel';
-import CalendarPanel, { TodayEvents } from './calendar-panel';
+import TasksPanel from './tasks-panel';
+import CalendarPanel from './calendar-panel';
 import Notifications from './notifications';
 import SocialPanel from './social-panel';
 import GroupsPanel from './groups-panel';
 import Brand from './brand';
 import ThemeControl from './theme';
 import Logout from './logout';
-
-const sections = [
-  { name: 'Meu dia', Icon: FiHome, description: 'Sua rotina em um só lugar.' },
-  { name: 'Tarefas', Icon: FiCheckSquare, description: 'Organize suas responsabilidades pessoais e compartilhadas.' },
-  { name: 'Agenda', Icon: FiCalendar, description: 'Acompanhe seus compromissos.' },
-  { name: 'Grupos', Icon: FiUsers, description: 'Organize a rotina com as pessoas certas.' },
-  { name: 'Pensamentos', Icon: FiMessageCircle, description: 'Um espaço para expressar suas ideias.' },
-];
-export default function Dashboard({name,email,verified}:{name:string;email:string;verified:boolean}) {
-  const [active,setActive] = useState(0);
-  const [profile,setProfile] = useState(false);
-  const current = sections[active];
-  function navigate(index:number){setActive(index);setProfile(false);}
-  return <div className="shell">
-    <a className="skip-link" href="#content">Ir para conteúdo</a>
-    <aside className="sidebar">
-      <Brand/><span className="nav-label">Organização</span>
-      <nav aria-label="Navegação principal">{sections.map(({name:label,Icon},i)=><button key={label} className={active===i&&!profile?'nav-item selected':'nav-item'} aria-current={active===i&&!profile?'page':undefined} onClick={()=>navigate(i)}><Icon aria-hidden/><span>{label}</span></button>)}</nav>
-      <button className="nav-item profile-link" onClick={()=>setProfile(true)}><FiSettings aria-hidden/> Configurações</button>
-    </aside>
-    <div className="workspace">
-      <header className="topbar"><div className="mobile-brand"><Brand/></div><span className="desktop-label">{profile?'Meu perfil':current.name}</span><div className="topbar-actions"><ThemeControl/><Notifications navigate={navigate}/><button className="avatar" aria-label="Abrir meu perfil" onClick={()=>setProfile(true)}><FiUser aria-hidden/></button></div></header>
-      <main id="content" className="dashboard-content" tabIndex={-1}>
-      {profile?<><h1>Configurações</h1><section className="card"><p><strong>Nome:</strong> {name}</p><p><strong>E-mail:</strong> {email}</p><p>{verified?'E-mail confirmado':'E-mail ainda não confirmado'}</p><Logout/></section>{!verified&&<AccountForm mode="resend-verification"/>}<section className="card"><h2>Aparência</h2><p className="muted">Preferência deste navegador.</p><ThemeControl/></section><AccountForm mode="change-password"/></>:active===0?<><div className="page-heading"><h1>Meu dia</h1><p className="muted">Olá, {name.split(" ")[0]}.</p></div><div className="overview"><TodayEvents open={()=>navigate(2)}/><TodayTasks open={()=>navigate(1)}/></div><h2 className="section-title">Seus espaços</h2><div className="tiles">{sections.slice(1).map(({name:label,Icon,description},i)=><button className="tile" key={label} onClick={()=>navigate(i+1)}><span className="space-icon"><Icon aria-hidden/></span><span className="space-copy"><strong>{label}</strong><small>{description}</small></span><FiChevronRight aria-hidden/></button>)}</div></>:active===1?<TasksPanel/>:active===2?<CalendarPanel openTasks={()=>navigate(1)}/>:active===3?<GroupsPanel/>:<SocialPanel/>}
-      </main>
-    </div>
-    <nav className="bottom-nav" aria-label="Navegação mobile">{sections.map(({name:label,Icon},i)=><button key={label} className={active===i&&!profile?'selected':''} aria-current={active===i&&!profile?'page':undefined} onClick={()=>navigate(i)}><Icon aria-hidden/><span>{i===0?'Início':i===4?'Ideias':label}</span></button>)}</nav>
-  </div>;
+import ProfileMenu from './profile-menu';
+import WorkspaceHome from './workspace-home';
+const sections=[{name:'Meu dia',Icon:FiHome},{name:'Tarefas',Icon:FiCheckSquare},{name:'Agenda',Icon:FiCalendar},{name:'Grupos',Icon:FiUsers},{name:'Pensamentos',Icon:FiMessageCircle}];
+function readSection(){const s=new URLSearchParams(window.location.search).get('view');return s==='settings'?5:Math.max(0,Math.min(4,Number(s)||0));}
+export default function Dashboard({name,email,verified}:{name:string;email:string;verified:boolean}){
+ const [active,setActive]=useState(0),[intent,setIntent]=useState<'create'|'social-profile'|null>(null),[revision,setRevision]=useState(0),[command,setCommand]=useState(false),[query,setQuery]=useState('');
+ const dialog=useRef<HTMLDialogElement>(null);const search=useRef<HTMLInputElement>(null);const trigger=useRef<HTMLButtonElement>(null);
+ const navigate=useCallback((index:number,next:'create'|'social-profile'|null=null)=>{setActive(index);setIntent(next);setRevision(v=>v+1);const url=new URL(window.location.href);url.searchParams.set('view',index===5?'settings':String(index));window.history.replaceState(null,'',url);window.scrollTo(0,0);},[]);
+ useEffect(()=>{setActive(readSection());const pop=()=>{setActive(readSection());setIntent(null);};window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop);},[]);
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommand(v=>!v);setQuery('');}};document.addEventListener('keydown',key);return()=>document.removeEventListener('keydown',key);},[]);
+ useEffect(()=>{const d=dialog.current;if(!d)return;if(command&&!d.open){d.showModal();search.current?.focus();}else if(!command&&d.open){d.close();trigger.current?.focus();}},[command]);
+ const actions=[...sections.map((s,i)=>({label:s.name,Icon:s.Icon,run:()=>navigate(i)})),{label:'Nova tarefa',Icon:FiPlus,run:()=>navigate(1,'create')},{label:'Novo compromisso',Icon:FiCalendar,run:()=>navigate(2,'create')},{label:'Configurações',Icon:FiSettings,run:()=>navigate(5)}];
+ const results=actions.filter(a=>a.label.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')));
+ const title=active===5?'Configurações':sections[active]?.name||'Meu dia';
+ return <div className="shell"><a className="skip-link" href="#content">Ir para conteúdo</a><aside className="sidebar"><Brand/><span className="nav-label">Organização</span><nav aria-label="Navegação principal">{sections.map(({name:label,Icon},i)=><button key={label} className={'nav-item'+(active===i?' selected':'')} aria-current={active===i?'page':undefined} onClick={()=>navigate(i)}><Icon aria-hidden/><span>{label}</span></button>)}</nav><div className="sidebar-bottom"><span className="nav-label">Preferências</span><button className={'nav-item'+(active===5?' selected':'')} aria-current={active===5?'page':undefined} onClick={()=>navigate(5)}><FiSettings aria-hidden/> Configurações</button><div className="sidebar-footnote">Mente Limpa · Workspace pessoal</div></div></aside>
+ <div className="workspace"><header className="topbar"><div className="mobile-brand"><Brand/></div><div className="desktop-label breadcrumb"><span>Workspace</span><FiChevronRight aria-hidden/><strong>{title}</strong></div><div className="topbar-actions"><button className="secondary-button command-trigger" ref={trigger} aria-label="Abrir atalhos de navegação" onClick={()=>{setQuery('');setCommand(true);}}><FiSearch aria-hidden/><span>Atalhos</span><kbd>Ctrl K</kbd></button><Notifications navigate={navigate}/><ProfileMenu name={name} email={email} verified={verified} onSettings={()=>navigate(5)} onSocial={()=>navigate(4,'social-profile')}/></div></header>
+ <main id="content" className="dashboard-content" tabIndex={-1}>{active===5?<><div className="page-heading"><h1>Configurações</h1><p className="muted">Gerencie sua conta e aparência.</p></div><section className="card"><h2>Minha conta</h2><dl className="account-details"><dt>Nome</dt><dd>{name}</dd><dt>E-mail</dt><dd>{email}</dd><dt>Verificação</dt><dd>{verified?'Confirmada':'Pendente'}</dd></dl><Logout/></section>{!verified&&<AccountForm mode="resend-verification"/>}<section className="card"><h2>Aparência</h2><p className="muted">Preferência deste navegador.</p><ThemeControl/></section><AccountForm mode="change-password"/></>:active===0?<WorkspaceHome name={name} navigate={navigate} create={i=>navigate(i,'create')}/>:active===1?<TasksPanel key={revision} initialCreate={intent==='create'}/>:active===2?<CalendarPanel key={revision} initialCreate={intent==='create'} openTasks={()=>navigate(1)}/>:active===3?<GroupsPanel/>:<SocialPanel key={revision} initialProfile={intent==='social-profile'}/>}</main></div>
+ <nav className="bottom-nav" aria-label="Navegação mobile">{sections.map(({name:label,Icon},i)=><button key={label} className={active===i?'selected':''} aria-current={active===i?'page':undefined} onClick={()=>navigate(i)}><Icon aria-hidden/><span>{i===0?'Início':i===4?'Ideias':label}</span></button>)}</nav>
+ <dialog ref={dialog} className="command-dialog" onCancel={()=>setCommand(false)} onClick={e=>{if(e.target===e.currentTarget)setCommand(false);}}><div className="command-content"><div className="command-input"><FiSearch aria-hidden/><input ref={search} aria-label="Buscar ação" placeholder="Ir para ou criar…" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&results.length){e.preventDefault();setCommand(false);results[0].run();}}}/><button className="secondary-button notification-action" aria-label="Fechar atalhos" onClick={()=>setCommand(false)}><FiX/></button></div><div className="command-results">{results.map(a=><button key={a.label} onClick={()=>{setCommand(false);a.run();}}><a.Icon aria-hidden/>{a.label}<FiChevronRight aria-hidden/></button>)}{!results.length&&<p className="muted">Nenhum atalho encontrado.</p>}</div></div></dialog></div>;
 }

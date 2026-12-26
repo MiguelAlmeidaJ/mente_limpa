@@ -12,13 +12,15 @@ export default function SessionRenewal({background=false}:{background?:boolean})
  const [status,setStatus]=useState(0);
  useEffect(()=>{
   let active=true;
+  const ended=(e:StorageEvent)=>{if(e.key==='mente-session-ended'){active=false;window.location.replace('/');}};
+  window.addEventListener('storage',ended);
   const run=async()=>{
-   const task=async()=>{const result=await renew();if(!active)return;if(result===200){if(!background)router.refresh();}else if(result===401&&background)router.refresh();else setStatus(result);};
+   const task=async()=>{if(!active)return;const result=await renew();if(!active)return;if(result===200){if(!background)router.refresh();}else if(result===401&&background)router.refresh();else setStatus(result);};
    if(navigator.locks)await navigator.locks.request('mente-session-refresh',task);else await task();
   };
   if(!background)void run();
   const timer=background?window.setInterval(()=>void run(),10*60*1000):undefined;
-  return()=>{active=false;if(timer!==undefined)window.clearInterval(timer);};
+  return()=>{active=false;window.removeEventListener('storage',ended);if(timer!==undefined)window.clearInterval(timer);};
  },[router,background]);
  if(background)return null;
  if(status===401)return <AuthForm/>;
