@@ -16,6 +16,7 @@ model User {
   groupMemberships GroupMember[]
   createdTasks Task[] @relation("TaskCreator")
   assignedTasks Task[] @relation("TaskAssignee")
+  events Event[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -49,6 +50,7 @@ model Group {
   members GroupMember[]
   invitations GroupInvitation[]
   tasks Task[]
+  events Event[]
 }
 model GroupMember {
   groupId String
@@ -100,4 +102,21 @@ model Task {
   @@index([creatorId])
   @@index([assigneeId])
   @@index([groupId])
+}
+
+model Event {
+  id String @id @default(uuid())
+  title String
+  description String @default("")
+  location String @default("")
+  startsAt DateTime
+  endsAt DateTime
+  creatorId String
+  groupId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  group Group? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  @@index([creatorId, startsAt])
+  @@index([groupId, startsAt])
 }

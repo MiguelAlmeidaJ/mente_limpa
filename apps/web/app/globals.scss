@@ -127,3 +127,22 @@ label{display:grid;gap:6px;font-weight:550}
 .today-tasks button{text-align:left;overflow-wrap:anywhere}
 @media(min-width:700px){.task-filters{grid-template-columns:2fr 1fr 1fr}.task-filters label:first-child{grid-column:auto}}
 @media(max-width:380px){.task-row{flex-wrap:wrap}.task-actions{margin-left:auto}}
+
+.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.calendar-views{display:flex;gap:3px;flex-wrap:wrap}
+.calendar-views button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.calendar-scope{max-width:320px;margin-bottom:16px}
+.calendar-card{padding:12px}
+.calendar-heading{text-transform:capitalize;margin:0!important}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.calendar-weekday{padding:8px 0;text-align:center;color:var(--muted);font-size:11px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.calendar-day{position:relative;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:7px 1px;gap:3px;background:var(--surface);color:var(--text);border:0;border-radius:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.calendar-day.outside{color:var(--muted);opacity:.7}
+.calendar-day[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);outline:1px solid var(--accent);outline-offset:-1px}
+.calendar-day small{font-size:10px;color:var(--muted)}
+.calendar-today-dot{width:4px;height:4px;background:var(--accent);border-radius:50%}
+.calendar-entry{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.calendar-entry .task-copy{min-width:130px}
+.calendar-entry h2{margin-bottom:4px}
+@media(max-width:480px){.calendar-item-word{display:none}.calendar-card{padding:8px}.calendar-day{min-height:50px}.calendar-toolbar{gap:8px}.calendar-views button{padding:8px 12px}}
+@media(min-width:800px){.calendar-day{min-height:76px;align-items:flex-start;padding:9px}}
