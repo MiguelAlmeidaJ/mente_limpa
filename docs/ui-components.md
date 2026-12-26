@@ -1,0 +1,3 @@
+# Consolidação — componentes de interface
+
+FeedbackProvider centraliza toasts e confirmações assíncronas. Modal usa dialog nativo, foco restaurado no fechamento e Escape; bloqueia fechamento durante salvamento. Skeleton respeita reduced motion. Formulários de tarefas, compromissos e grupos usam o modal; exclusões e ações administrativas usam confirmação contextual. Feedback de mutações selecionadas em todos os módulos principais. Nenhuma dependência ou migração nova. Testar cancelamento, Escape, foco, erros HTTP, modos claro/escuro e celular. Toasts de operações em modal podem ficar atrás do dialog nativo; erros também permanecem no formulário. Formulários de autenticação e perfil social continuam inline. Testes E2E e revisão visual pendentes.

@@ -13,13 +13,13 @@ import Logout from './logout';
 import ProfileMenu from './profile-menu';
 import WorkspaceHome from './workspace-home';
 const sections=[{name:'Meu dia',Icon:FiHome},{name:'Tarefas',Icon:FiCheckSquare},{name:'Agenda',Icon:FiCalendar},{name:'Grupos',Icon:FiUsers},{name:'Pensamentos',Icon:FiMessageCircle}];
-function readSection(){const s=new URLSearchParams(window.location.search).get('view');return s==='settings'?5:Math.max(0,Math.min(4,Number(s)||0));}
+function readSection(){const s=new URLSearchParams(window.location.search).get('view');return s==='settings'?5:s&&/^[0-4]$/.test(s)?Number(s):0;}
 export default function Dashboard({name,email,verified}:{name:string;email:string;verified:boolean}){
  const [active,setActive]=useState(0),[intent,setIntent]=useState<'create'|'social-profile'|null>(null),[revision,setRevision]=useState(0),[command,setCommand]=useState(false),[query,setQuery]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);const search=useRef<HTMLInputElement>(null);const trigger=useRef<HTMLButtonElement>(null);
  const navigate=useCallback((index:number,next:'create'|'social-profile'|null=null)=>{setActive(index);setIntent(next);setRevision(v=>v+1);const url=new URL(window.location.href);url.searchParams.set('view',index===5?'settings':String(index));window.history.replaceState(null,'',url);window.scrollTo(0,0);},[]);
  useEffect(()=>{setActive(readSection());const pop=()=>{setActive(readSection());setIntent(null);};window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop);},[]);
- useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setCommand(v=>!v);setQuery('');}};document.addEventListener('keydown',key);return()=>document.removeEventListener('keydown',key);},[]);
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('.ui-modal[open]')){e.preventDefault();setCommand(v=>!v);setQuery('');}};document.addEventListener('keydown',key);return()=>document.removeEventListener('keydown',key);},[]);
  useEffect(()=>{const d=dialog.current;if(!d)return;if(command&&!d.open){d.showModal();search.current?.focus();}else if(!command&&d.open){d.close();trigger.current?.focus();}},[command]);
  const actions=[...sections.map((s,i)=>({label:s.name,Icon:s.Icon,run:()=>navigate(i)})),{label:'Nova tarefa',Icon:FiPlus,run:()=>navigate(1,'create')},{label:'Novo compromisso',Icon:FiCalendar,run:()=>navigate(2,'create')},{label:'Configurações',Icon:FiSettings,run:()=>navigate(5)}];
  const results=actions.filter(a=>a.label.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')));
