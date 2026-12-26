@@ -119,6 +119,13 @@ test('reset de uso único e isolamento de grupos',async()=>{
  assert.equal((await call('/groups/'+groupId,'DELETE',undefined,outsider.accessToken)).status,200);
  const username='u'+randomUUID().replace(/-/g,'').slice(0,16);
  assert.equal((await call('/social/me','PUT',{username,bio:'Perfil de teste'},owner.accessToken)).status,200);
+ assert.equal((await call('/social/identity','PUT',{name:'Perfil atualizado',avatar:null,discoverable:false,showConnections:false},owner.accessToken)).status,200);
+ assert.equal((await call('/social/people/'+owner.id,'GET',undefined,outsider.accessToken)).status,404);
+ assert.equal((await call('/social/identity','PUT',{name:'Perfil atualizado',avatar:'data:image/svg+xml;base64,AAAA',discoverable:true,showConnections:false},owner.accessToken)).status,400);
+ assert.equal((await call('/social/identity','PUT',{name:'Perfil atualizado',avatar:null,discoverable:true,showConnections:false},owner.accessToken)).status,200);
+ const profileView=await call('/social/people/'+owner.id,'GET',undefined,outsider.accessToken);assert.equal(profileView.status,200);const profileData=await profileView.json();assert.equal(profileData.connections,null);assert.ok(!('email' in profileData));
+ assert.equal((await call('/social/people/'+owner.id+'/connections?direction=followers','GET',undefined,outsider.accessToken)).status,403);
+
  assert.equal((await call('/social/me','PUT',{username,bio:''},outsider.accessToken)).status,409);
  assert.equal((await call('/social/thoughts','POST',{body:'x'.repeat(251)},owner.accessToken)).status,400);
  const privatePost=await call('/social/thoughts','POST',{body:'Privado'},owner.accessToken);assert.equal(privatePost.status,201);

@@ -10,6 +10,9 @@ model User {
   name String
   username String? @unique
   bio String @default("")
+  avatar String?
+  discoverable Boolean @default(true)
+  showConnections Boolean @default(true)
   thoughts Thought[]
   likes ThoughtLike[]
   following Follow[] @relation("Following")

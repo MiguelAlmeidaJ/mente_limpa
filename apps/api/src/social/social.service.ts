@@ -8,10 +8,28 @@ const publicProfile={id:true,name:true,username:true,bio:true} as const;
 export class SocialService {
  constructor(private db:PrismaService){}
  private visible(id:string):Prisma.ThoughtWhereInput{return {OR:[{authorId:id,audience:{in:['PRIVATE','FOLLOWERS']}},{audience:'FOLLOWERS',author:{followers:{some:{followerId:id}}}},{audience:'GROUP',group:{members:{some:{userId:id}}}}]};}
- async me(id:string){return this.db.user.findUniqueOrThrow({where:{id},select:{...publicProfile,_count:{select:{followers:true,following:true}}}});}
+ async me(id:string){return this.db.user.findUniqueOrThrow({where:{id},select:{...publicProfile,avatar:true,discoverable:true,showConnections:true,_count:{select:{followers:true,following:true}}}});}
  async profile(id:string,dto:ProfileDto){try{return await this.db.user.update({where:{id},data:dto,select:publicProfile});}catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError&&e.code==='P2002')throw new ConflictException('Nome de usuário já utilizado');throw e;}}
- async search(id:string,q:string){const rows=await this.db.user.findMany({where:{id:{not:id},username:{startsWith:q.toLowerCase()}},select:{...publicProfile,followers:{where:{followerId:id},select:{followerId:true}},_count:{select:{followers:true,following:true}}},take:30,orderBy:{username:'asc'}});return rows.map(({followers,...p})=>({...p,isFollowing:followers.length>0}));}
- async follow(id:string,target:string){if(id===target)throw new BadRequestException('Não é possível seguir a própria conta');const user=await this.db.user.findFirst({where:{id:target,username:{not:null}},select:{id:true}});if(!user)throw new NotFoundException('Perfil não encontrado');await this.db.$transaction(async tx=>{const created=await tx.follow.createMany({data:[{followerId:id,followingId:target}],skipDuplicates:true});if(created.count)await notify(tx,target,'FOLLOW',id,'follow:'+id);});return {ok:true};}
+ async identity(id:string,data:{name:string;avatar:string|null;discoverable:boolean;showConnections:boolean}){return this.db.user.update({where:{id},data,select:{...publicProfile,avatar:true,discoverable:true,showConnections:true}});}
+ private access(id:string,target:string):Prisma.UserWhereInput{return {id:target,OR:[{id},{username:{not:null},OR:[{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]}]};}
+ async person(id:string,target:string){
+ const p=await this.db.user.findFirst({where:this.access(id,target),select:{...publicProfile,avatar:true,showConnections:true,followers:{where:{followerId:id},select:{followerId:true}},_count:{select:{followers:true,following:true}}}});
+ if(!p)throw new NotFoundException('Perfil não encontrado');
+ const {followers,_count,showConnections,...profile}=p;
+ const thoughts=await this.db.thought.findMany({where:{authorId:target,...this.visible(id)},select:{id:true,body:true,createdAt:true},orderBy:[{createdAt:'desc'},{id:'asc'}],take:10});
+ return {...profile,isFollowing:followers.length>0,connections:showConnections||id===target?_count:null,thoughts};
+ }
+ async connections(id:string,target:string,direction:'followers'|'following',offset:number){
+ const profile=await this.db.user.findFirst({where:this.access(id,target),select:{showConnections:true}});
+ if(!profile)throw new NotFoundException('Perfil não encontrado');
+ if(id!==target&&!profile.showConnections)throw new ForbiddenException('Lista de conexões privada');
+ const where:Prisma.FollowWhereInput=direction==='followers'?{followingId:target,follower:{OR:[{id},{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]}}:{followerId:target,following:{OR:[{id},{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]}};
+ const rows=await this.db.follow.findMany({where,select:{follower:{select:publicProfile},following:{select:publicProfile}},orderBy:[{createdAt:'desc'},{followerId:'asc'},{followingId:'asc'}],skip:offset,take:31});
+ return {items:rows.slice(0,30).map(r=>direction==='followers'?r.follower:r.following),next:rows.length>30?offset+30:null};
+ }
+ async removeFollower(id:string,target:string){await this.db.follow.deleteMany({where:{followingId:id,followerId:target}});return {ok:true};}
+ async search(id:string,q:string){const rows=await this.db.user.findMany({where:{id:{not:id},discoverable:true,username:{startsWith:q.toLowerCase().replace(/[\\%_]/g,c=>'\\'+c)}},select:{...publicProfile,followers:{where:{followerId:id},select:{followerId:true}}},take:30,orderBy:{username:'asc'}});return rows.map(({followers,...p})=>({...p,isFollowing:followers.length>0}));}
+ async follow(id:string,target:string){if(id===target)throw new BadRequestException('Não é possível seguir a própria conta');const user=await this.db.user.findFirst({where:{id:target,username:{not:null},OR:[{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]},select:{id:true}});if(!user)throw new NotFoundException('Perfil não encontrado');await this.db.$transaction(async tx=>{const created=await tx.follow.createMany({data:[{followerId:id,followingId:target}],skipDuplicates:true});if(created.count)await notify(tx,target,'FOLLOW',id,'follow:'+id);});return {ok:true};}
  async unfollow(id:string,target:string){await this.db.follow.deleteMany({where:{followerId:id,followingId:target}});return {ok:true};}
  async feed(id:string,dto:FeedDto){
  const scope:Prisma.ThoughtWhereInput=dto.scope==='MINE'?{authorId:id}:dto.scope==='FOLLOWING'?{audience:'FOLLOWERS',authorId:{not:id}}:dto.scope==='GROUPS'?{audience:'GROUP'}:{};

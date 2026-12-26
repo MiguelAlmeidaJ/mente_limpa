@@ -10,6 +10,15 @@ export class SocialController {
  constructor(private social:SocialService){}
  @Get('me') me(@Req() req:AuthRequest){return this.social.me(req.user.sub);}
  @Put('me') profile(@Req() req:AuthRequest,@Body() body:unknown){return this.social.profile(req.user.sub,parse(profileSchema,body));}
+ @Put('identity') identity(@Req() req:AuthRequest,@Body() body:unknown){
+ const schema=z.object({name:z.string().trim().min(2).max(100),avatar:z.string().max(180000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/).nullable(),discoverable:z.boolean(),showConnections:z.boolean()}).strict();
+ const data=parse(schema,body);
+ if(data.avatar){const bytes=Buffer.from(data.avatar.split(',')[1],'base64');if(bytes.length<4||bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)throw new BadRequestException('Imagem JPEG inválida');}
+ return this.social.identity(req.user.sub,data);
+ }
+ @Get('people/:id') person(@Req() req:AuthRequest,@Param('id',ParseUUIDPipe) id:string){return this.social.person(req.user.sub,id);}
+ @Get('people/:id/connections') connections(@Req() req:AuthRequest,@Param('id',ParseUUIDPipe) id:string,@Query() input:unknown){const q=parse(z.object({direction:z.enum(['followers','following']),offset:z.coerce.number().int().min(0).max(3000).default(0)}).strict(),input);return this.social.connections(req.user.sub,id,q.direction,q.offset);}
+ @Delete('followers/:id') removeFollower(@Req() req:AuthRequest,@Param('id',ParseUUIDPipe) id:string){return this.social.removeFollower(req.user.sub,id);}
  @Get('people') people(@Req() req:AuthRequest,@Query() query:unknown){return this.social.search(req.user.sub,parse(searchSchema,query).q);}
  @Put('following/:id') follow(@Req() req:AuthRequest,@Param('id',ParseUUIDPipe) id:string){return this.social.follow(req.user.sub,id);}
  @Delete('following/:id') unfollow(@Req() req:AuthRequest,@Param('id',ParseUUIDPipe) id:string){return this.social.unfollow(req.user.sub,id);}
