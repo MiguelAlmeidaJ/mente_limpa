@@ -121,6 +121,7 @@ model Event {
   location String @default("")
   startsAt DateTime
   endsAt DateTime
+  allDay Boolean @default(false)
   creatorId String
   groupId String?
   createdAt DateTime @default(now())

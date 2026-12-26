@@ -80,6 +80,12 @@ test('reset de uso único e isolamento de grupos',async()=>{
  assert.equal((await call('/events','POST',{...eventDto,endsAt:eventDto.startsAt},owner.accessToken)).status,400);
  const privateEvent=await call('/events','POST',eventDto,owner.accessToken);assert.equal(privateEvent.status,201);
  const privateEventId=(await privateEvent.json()).id;
+ const allDayEvent=await call('/events','POST',{...eventDto,allDay:true},owner.accessToken);
+ assert.equal(allDayEvent.status,201);
+ const allDayRecord=await allDayEvent.json();assert.equal(allDayRecord.allDay,true);
+ assert.equal((await call('/events/'+allDayRecord.id,'PUT',{...eventDto,allDay:false},owner.accessToken)).status,200);
+ assert.equal((await db.event.findUnique({where:{id:allDayRecord.id}})).allDay,false);
+ assert.equal((await call('/events/'+allDayRecord.id,'DELETE',undefined,owner.accessToken)).status,200);
  const sharedEvent=await call('/events','POST',{...eventDto,groupId},owner.accessToken);assert.equal(sharedEvent.status,201);
  const eventId=(await sharedEvent.json()).id;
  const eventList=await (await call(range,'GET',undefined,outsider.accessToken)).json();

@@ -1,0 +1,3 @@
+# Agenda avançada
+
+Grade semanal e diária de 24 horas, rolagem inicial às 07h, eventos sobrepostos em colunas, indicador de horário atual, criação por horário, detalhes e edição, cores determinísticas por grupo, faixa de eventos de dia inteiro e prazos. allDay persistido; intervalo usa datas locais do navegador e fim exclusivo no banco. Conflitos são avisos visuais entre eventos com horário acessíveis no intervalo carregado, não impedem salvar. Não incluem eventos de dia inteiro. Recorrência, fuso explícito por evento, arrastar/redimensionar e checagem global de conflitos antes de salvar pendentes. Testes de persistência adicionados; validação visual e CI pendentes.
