@@ -2,6 +2,7 @@ import { Injectable, BadRequestException, UnauthorizedException, Logger } from '
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma.service';
+import {enqueueMail} from '../jobs/queues';
 import { MailService } from './mail.service';
 const digest=(token:string)=>createHash('sha256').update(token).digest('hex');
 type Purpose='verify'|'reset';
@@ -13,7 +14,7 @@ export class AccountService {
   const token=randomBytes(32).toString('hex');
   const data={digest:digest(token),expiresAt:new Date(Date.now()+(purpose==='verify'?86400000:1800000))};
   await this.db.accountToken.upsert({where:{userId_purpose:{userId:user.id,purpose}},create:{...data,userId:user.id,purpose},update:data});
-  try{await this.mail.send(user.email,purpose==='verify'?'Confirme seu e-mail':'Redefina sua senha',purpose==='verify'?'/verify-email':'/reset-password',token);}
+  try{if(process.env.WORKERS_ENABLED==='true')await enqueueMail(token,data.digest);else await this.mail.send(user.email,purpose==='verify'?'Confirme seu e-mail':'Redefina sua senha',purpose==='verify'?'/verify-email':'/reset-password',token);}
   catch{this.logger.warn('Falha no envio de mensagem de segurança');}
  }
  async request(email:string,purpose:Purpose){

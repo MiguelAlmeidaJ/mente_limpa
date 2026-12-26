@@ -11,7 +11,8 @@
     "db:deploy": "pnpm --filter @mente/api exec prisma migrate deploy",
     "db:studio": "pnpm --filter @mente/api exec prisma studio",
     "pm2:start": "pm2 start ecosystem.config.cjs",
-    "typecheck": "pnpm --filter @mente/api exec tsc --noEmit && pnpm --filter @mente/web exec tsc --noEmit"
+    "typecheck": "pnpm --filter @mente/api exec tsc --noEmit && pnpm --filter @mente/web exec tsc --noEmit",
+    "worker": "pnpm --filter @mente/api worker"
   },
   "devDependencies": {
     "typescript": "~5.8.3",

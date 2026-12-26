@@ -1,0 +1,10 @@
+import {Queue} from 'bullmq';
+import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto';
+export const mailQueue='mente-mail', reminderQueue='mente-reminders';
+export function connection(worker=false){const u=new URL(process.env.REDIS_URL||'redis://localhost:6379');return {host:u.hostname,port:Number(u.port||6379),username:u.username?decodeURIComponent(u.username):undefined,password:u.password?decodeURIComponent(u.password):undefined,db:Number(u.pathname.slice(1)||0),...(u.protocol==='rediss:'?{tls:{}}:{}),maxRetriesPerRequest:worker?null:1,connectTimeout:5000,enableOfflineQueue:worker};}
+export function queue(name:string){const q=new Queue(name,{connection:connection()});q.on('error',()=>{});return q;}
+function key(){const k=process.env.JOB_ENCRYPTION_KEY;if(!k||!/^[a-f0-9]{64}$/i.test(k))throw Error('JOB_ENCRYPTION_KEY inválida');return Buffer.from(k,'hex');}
+export function encryptToken(token:string,digest:string){const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',key(),iv);c.setAAD(Buffer.from(digest));return Buffer.concat([iv,c.update(token,'utf8'),c.final(),c.getAuthTag()]).toString('base64url');}
+export function decryptToken(value:string,digest:string){const b=Buffer.from(value,'base64url'),d=createDecipheriv('aes-256-gcm',key(),b.subarray(0,12));d.setAAD(Buffer.from(digest));d.setAuthTag(b.subarray(-16));return Buffer.concat([d.update(b.subarray(12,-16)),d.final()]).toString('utf8');}
+export async function enqueueMail(token:string,digest:string){const q=queue(mailQueue);try{await q.waitUntilReady();await q.add('security-mail',{digest,encrypted:encryptToken(token,digest)},{jobId:digest,attempts:4,backoff:{type:'exponential',delay:5000},removeOnComplete:true,removeOnFail:{age:86400,count:1000}});}finally{await q.close();}}
+export async function queueStats(){return Promise.all([mailQueue,reminderQueue].map(async name=>{const q=queue(name);try{await q.waitUntilReady();return {name,available:true,...await q.getJobCounts('waiting','active','delayed','failed','completed')};}catch{return {name,available:false};}finally{await q.close();}}));}

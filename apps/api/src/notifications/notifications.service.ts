@@ -16,7 +16,7 @@ export class NotificationsService{
  constructor(private db:PrismaService){}
  async preferences(userId:string){const p=await this.db.notificationPreference.findUnique({where:{userId}});return p?{tasks:p.tasks,events:p.events,groups:p.groups,social:p.social}:defaults;}
  async save(userId:string,data:Preferences){await this.db.notificationPreference.upsert({where:{userId},create:{userId,...data},update:data});return data;}
- private async reminders(userId:string,prefs:Preferences){
+ async reminders(userId:string,prefs:Preferences){
  const now=new Date();
  const visible={OR:[{groupId:null,creatorId:userId},{group:{members:{some:{userId}}}}]};
  const [tasks,events]=await Promise.all([prefs.tasks? this.db.task.findMany({where:{...visible,assigneeId:userId,status:{not:'DONE'},dueAt:{gte:now,lte:new Date(now.getTime()+86400000)}},select:{id:true,dueAt:true},orderBy:[{dueAt:'asc'},{id:'asc'}],take:500}):Promise.resolve([]),prefs.events? this.db.event.findMany({where:{...visible,startsAt:{gte:now,lte:new Date(now.getTime()+3600000)}},select:{id:true,startsAt:true},orderBy:[{startsAt:'asc'},{id:'asc'}],take:500}):Promise.resolve([])]);
@@ -25,7 +25,7 @@ export class NotificationsService{
  }
  async list(userId:string){
  const prefs=await this.preferences(userId);
- await this.reminders(userId,prefs);
+ if(process.env.WORKERS_ENABLED!=='true')await this.reminders(userId,prefs);
  const enabled=(Object.keys(category) as NotificationKind[]).filter(k=>prefs[category[k]]);
  const where={userId,kind:{in:enabled}};
  const [rows,unread]=await this.db.$transaction([this.db.notification.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],take:100}),this.db.notification.count({where:{...where,readAt:null}})]);
