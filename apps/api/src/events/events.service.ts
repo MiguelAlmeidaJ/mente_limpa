@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { occurrence } from '../recurrence';
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { Prisma, type Event } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
@@ -19,7 +21,11 @@ export class EventsService{
  }
  async create(userId:string,dto:EventDto){return this.db.$transaction(async tx=>{
  if(dto.groupId)await this.groupLock(tx,dto.groupId,userId);
- return tx.event.create({data:{...dto,creatorId:userId,startsAt:new Date(dto.startsAt),endsAt:new Date(dto.endsAt)},include});
+ const {recurrence,...fields}=dto;
+ const startsAt=new Date(fields.startsAt),endsAt=new Date(fields.endsAt),seriesId=recurrence?randomUUID():null;
+ const first=await tx.event.create({data:{...fields,seriesId,creatorId:userId,startsAt,endsAt},include});
+ if(recurrence)await tx.event.createMany({data:Array.from({length:recurrence.count-1},(_,i)=>{const start=occurrence(startsAt,recurrence,i+1);return {...fields,seriesId,creatorId:userId,startsAt:start,endsAt:new Date(start.getTime()+endsAt.getTime()-startsAt.getTime())};})});
+ return first;
  });}
  private async locked<T>(userId:string,id:string,work:(tx:Prisma.TransactionClient,event:Event)=>Promise<T>){
  return this.db.$transaction(async tx=>{

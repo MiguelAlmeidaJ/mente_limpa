@@ -37,7 +37,7 @@ export class AuthService {
  async login(dto:LoginDto,agent=''){
  const user=await this.db.user.findUnique({where:{email:dto.email}});
  if(!user || !await argon2.verify(user.passwordHash,dto.password)) throw new UnauthorizedException('Credenciais inválidas');
- return this.issue(user.id,user.sessionVersion);
+ return this.issue(user.id,user.sessionVersion,agent,'LOGIN');
  }
  async securityHistory(id:string){return this.db.securityEvent.findMany({where:{userId:id},select:{id:true,kind:true,createdAt:true},orderBy:[{createdAt:'desc'},{id:'desc'}],take:50});}
  async record(id:string,kind:string){await this.db.securityEvent.create({data:{userId:id,kind}});}

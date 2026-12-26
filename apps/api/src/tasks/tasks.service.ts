@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { occurrence } from '../recurrence';
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { Prisma, TaskStatus, type Task } from '@prisma/client';
 import { notify } from '../notifications/notifications.service';
@@ -23,7 +25,11 @@ export class TasksService {
  async create(userId:string,dto:CreateTaskDto){return this.db.$transaction(async tx=>{
  if(dto.groupId)await this.lockGroup(tx,dto.groupId,userId);
  const assigneeId=await this.assignee(tx,dto.groupId,userId,dto.assigneeId);
- const task=await tx.task.create({data:{...dto,creatorId:userId,assigneeId,dueAt:dto.dueAt?new Date(dto.dueAt):null},include});
+ const {recurrence,...fields}=dto;
+ if(recurrence&&!fields.dueAt)throw new BadRequestException('Defina um prazo para repetir a tarefa');
+ const seriesId=recurrence?randomUUID():null;
+ const task=await tx.task.create({data:{...fields,seriesId,creatorId:userId,assigneeId,dueAt:fields.dueAt?new Date(fields.dueAt):null},include});
+ if(recurrence&&fields.dueAt){const base=new Date(fields.dueAt);await tx.task.createMany({data:Array.from({length:recurrence.count-1},(_,i)=>({...fields,seriesId,creatorId:userId,assigneeId,dueAt:occurrence(base,recurrence,i+1)}))});}
  if(assigneeId&&assigneeId!==userId)await notify(tx,assigneeId,'TASK_ASSIGNED',task.id,'assigned:'+task.id+':'+task.updatedAt.toISOString());
  return task;
  });}

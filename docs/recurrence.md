@@ -1,0 +1,3 @@
+# Recorrência inicial
+
+Séries finitas de 2 a 30 ocorrências, diárias, semanais, mensais ou anuais. Geração transacional na criação, com seriesId comum, status independente, permissões existentes, prazo obrigatório para tarefas. Datas calculadas em UTC; meses curtos usam último dia, mantendo o dia original nos meses seguintes. Eventos preservam duração em milissegundos. Notificações de prazo existentes funcionam para ocorrências materializadas; atribuição inicial notifica apenas primeira tarefa. Edição/exclusão individual, sem gerenciamento de série, sem worker, sem repetição ilimitada. Não copia subtarefas. Limites de listagem existentes permanecem. Corrige chamada issue de autenticação. CI pendente.

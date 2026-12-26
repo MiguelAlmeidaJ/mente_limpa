@@ -1,0 +1,2 @@
+ALTER TABLE "Task" ADD COLUMN "seriesId" TEXT;
+ALTER TABLE "Event" ADD COLUMN "seriesId" TEXT;
