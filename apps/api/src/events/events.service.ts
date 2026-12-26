@@ -1,3 +1,4 @@
+import {activity} from '../workspace-activity';
 import { randomUUID } from 'node:crypto';
 import { occurrence } from '../recurrence';
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
@@ -25,6 +26,7 @@ export class EventsService{
  const startsAt=new Date(fields.startsAt),endsAt=new Date(fields.endsAt),seriesId=recurrence?randomUUID():null;
  const first=await tx.event.create({data:{...fields,seriesId,creatorId:userId,startsAt,endsAt},include});
  if(recurrence)await tx.event.createMany({data:Array.from({length:recurrence.count-1},(_,i)=>{const start=occurrence(startsAt,recurrence,i+1);return {...fields,seriesId,creatorId:userId,startsAt:start,endsAt:new Date(start.getTime()+endsAt.getTime()-startsAt.getTime())};})});
+ await activity(tx,first.groupId,userId,'EVENT_CREATED',first.id,first.title,recurrence?'Série: '+recurrence.count+' ocorrências':'');
  return first;
  });}
  private async locked<T>(userId:string,id:string,work:(tx:Prisma.TransactionClient,event:Event)=>Promise<T>){
@@ -37,6 +39,6 @@ export class EventsService{
  if(event.creatorId!==userId&&membership?.role!=='ADMIN')throw new ForbiddenException('Sem permissão para alterar compromisso');
  return work(tx,event);
  });}
- async update(userId:string,id:string,dto:EditEventDto){return this.locked(userId,id,(tx)=>tx.event.update({where:{id},data:{...dto,startsAt:new Date(dto.startsAt),endsAt:new Date(dto.endsAt)},include}));}
- async delete(userId:string,id:string){return this.locked(userId,id,async tx=>{await tx.event.delete({where:{id}});return {ok:true};});}
+ async update(userId:string,id:string,dto:EditEventDto){return this.locked(userId,id,async(tx,event)=>{const updated=await tx.event.update({where:{id},data:{...dto,startsAt:new Date(dto.startsAt),endsAt:new Date(dto.endsAt)},include});await activity(tx,event.groupId,userId,'EVENT_UPDATED',id,updated.title);return updated;});}
+ async delete(userId:string,id:string){return this.locked(userId,id,async(tx,event)=>{await activity(tx,event.groupId,userId,'EVENT_DELETED',id,event.title);await tx.event.delete({where:{id}});return {ok:true};});}
 }

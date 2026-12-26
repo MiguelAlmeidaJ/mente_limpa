@@ -23,6 +23,7 @@ test('reset de uso único e isolamento de grupos',async()=>{
  const created=await call('/groups','POST',group,owner.accessToken);
  assert.equal(created.status,201);
  groupId=(await created.json()).id;
+ assert.equal((await call('/groups/'+groupId+'/history','GET',undefined,outsider.accessToken)).status,404);
  const list=await call('/groups','GET',undefined,owner.accessToken);
  assert.equal(list.status,200);
  assert.equal((await list.json()).find(g=>g.id===groupId).role,'ADMIN');
@@ -91,6 +92,13 @@ test('reset de uso único e isolamento de grupos',async()=>{
  const overview=await call('/groups/'+groupId+'/overview','GET',undefined,outsider.accessToken);
  assert.equal(overview.status,200);const workspace=await overview.json();
  assert.ok(workspace.tasks.some(t=>t.id===taskId));assert.ok(workspace.events.some(e=>e.id===eventId));assert.ok(workspace.thoughts.some(t=>t.id===groupPostId));assert.equal(workspace.metrics.members,2);
+ const historyResponse=await call('/groups/'+groupId+'/history','GET',undefined,outsider.accessToken);assert.equal(historyResponse.status,200);const history=await historyResponse.json();
+ assert.ok(history.items.some(a=>a.kind==='TASK_STATUS'&&a.actor.name===outsider.name));
+ assert.ok(history.items.some(a=>a.kind==='EVENT_CREATED'));
+ assert.ok(history.items.every(a=>a.title!=='Privada'));
+ assert.ok(history.items.every(a=>!(a.actor&&'email' in a.actor)));
+ const taskHistory=await (await call('/groups/'+groupId+'/history?category=TASK','GET',undefined,outsider.accessToken)).json();
+ assert.ok(taskHistory.items.length>0&&taskHistory.items.every(a=>a.kind.startsWith('TASK_')));
  const eventList=await (await call(range,'GET',undefined,outsider.accessToken)).json();
  assert.ok(eventList.items.some(e=>e.id===eventId));
  assert.ok(!eventList.items.some(e=>e.id===privateEventId));
@@ -101,6 +109,7 @@ test('reset de uso único e isolamento de grupos',async()=>{
  assert.equal((await call('/groups/'+groupId+'/members/'+outsider.id,'DELETE',undefined,owner.accessToken)).status,200);
  assert.equal((await call('/groups/'+groupId,'GET',undefined,outsider.accessToken)).status,404);
  assert.equal((await call('/groups/'+groupId+'/overview','GET',undefined,outsider.accessToken)).status,404);
+ assert.equal((await call('/groups/'+groupId+'/history','GET',undefined,outsider.accessToken)).status,404);
  assert.equal((await call('/tasks/'+taskId+'/status','PATCH',{status:'TODO'},outsider.accessToken)).status,404);
  assert.equal((await db.task.findUnique({where:{id:taskId}})).assigneeId,null);
  assert.equal((await call('/social/thoughts/'+groupPostId+'/like','PUT',undefined,outsider.accessToken)).status,404);

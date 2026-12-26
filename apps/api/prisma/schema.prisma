@@ -26,6 +26,7 @@ model User {
   sessionVersion Int @default(0)
   accountTokens AccountToken[]
   securityEvents SecurityEvent[]
+  workspaceActivities WorkspaceActivity[]
   groupMemberships GroupMember[]
   createdTasks Task[] @relation("TaskCreator")
   assignedTasks Task[] @relation("TaskAssignee")
@@ -66,6 +67,7 @@ model Group {
   createdAt DateTime @default(now())
   members GroupMember[]
   invitations GroupInvitation[]
+  activities WorkspaceActivity[]
   tasks Task[]
   events Event[]
   thoughts Thought[]
@@ -247,4 +249,19 @@ model SecurityEvent {
  createdAt DateTime @default(now())
  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
  @@index([userId,createdAt])
+}
+
+model WorkspaceActivity {
+ id String @id @default(uuid())
+ groupId String
+ actorId String?
+ kind String
+ sourceId String?
+ title String
+ detail String @default("")
+ createdAt DateTime @default(now())
+ group Group @relation(fields:[groupId], references:[id], onDelete:Cascade)
+ actor User? @relation(fields:[actorId], references:[id], onDelete:SetNull)
+ @@index([groupId,createdAt,id])
+ @@index([actorId])
 }

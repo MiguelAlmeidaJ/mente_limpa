@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 const base=process.env.TEST_API_URL || 'http://localhost:3001/api/v1';
 const call=(path,method='GET',body,token)=>fetch(base+'/auth/'+path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
+const existingEmail=randomUUID()+'@example.test';
 test('cadastro, login, perfil e revogação',async()=>{
- const email=randomUUID()+'@example.test', password='Test-password-123!';
+ const email=existingEmail, password='Test-password-123!';
  assert.equal((await call('me')).status,401);
  assert.equal((await call('register','POST',{email:'invalid',password:'x'})).status,400);
  const registered=await call('register','POST',{name:'Teste',email,password});assert.equal(registered.status,201);
@@ -34,12 +35,12 @@ test('rotação de refresh e revogação',async()=>{
 
 test('sessões: isolamento, revogação remota e histórico',async()=>{
  const email=randomUUID()+'@example.test',password='Test-password-123!';
- const a=await (await call('register','POST',{name:'Sessões',email,password})).json();
+ const registered=await call('register','POST',{name:'Sessões',email,password});assert.equal(registered.status,201);const a=await registered.json();
  const b=await (await call('login','POST',{email,password})).json();
  const c=await (await call('login','POST',{email,password})).json();
  const listed=await call('sessions','GET',undefined,a.accessToken);assert.equal(listed.status,200);
  const sessions=await listed.json();assert.equal(sessions.length,3);assert.equal(sessions.filter(s=>s.current).length,1);assert.ok(sessions.every(s=>!('refresh' in s)));
- const other=await (await call('register','POST',{name:'Outra conta',email:randomUUID()+'@example.test',password})).json();
+ const otherResponse=await call('login','POST',{email:existingEmail,password});assert.equal(otherResponse.status,200);const other=await otherResponse.json();
  const id=b.refreshToken.split('.')[0];
  assert.equal((await call('sessions/'+id,'DELETE',undefined,other.accessToken)).status,404);
  assert.equal((await call('sessions/'+id,'DELETE',undefined,a.accessToken)).status,200);

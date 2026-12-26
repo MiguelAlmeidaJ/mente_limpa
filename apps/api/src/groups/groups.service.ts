@@ -1,3 +1,4 @@
+import {activity} from '../workspace-activity';
 import { Injectable, NotFoundException, ForbiddenException, ConflictException, BadRequestException } from '@nestjs/common';
 import {unblocked} from '../social/visibility';
 import { Prisma } from '@prisma/client';
@@ -23,8 +24,16 @@ export class GroupsService {
   return row;
  }
  async list(userId:string){const rows=await this.db.groupMember.findMany({where:{userId},include:{group:{include:{_count:{select:{members:true}}}}},orderBy:{joinedAt:'desc'}});return rows.map(row=>({...row.group,role:row.role}));}
- async create(userId:string,dto:GroupDto){return this.db.group.create({data:{...dto,members:{create:{userId,role:'ADMIN'}}}});}
+ async create(userId:string,dto:GroupDto){return this.db.$transaction(async tx=>{const group=await tx.group.create({data:{...dto,members:{create:{userId,role:'ADMIN'}}}});await activity(tx,group.id,userId,'GROUP_CREATED',group.id,group.name);return group;});}
  async detail(userId:string,id:string){const group=await this.db.group.findFirst({where:{id,members:{some:{userId}}},include:{members:{select:{userId:true,role:true,joinedAt:true,user:{select:{name:true}}}}}});if(!group)throw new NotFoundException('Grupo não encontrado');return {...group,myRole:group.members.find(m=>m.userId===userId)?.role,myId:userId};}
+ async history(userId:string,id:string,category:string,cursor?:string){return this.locked(id,async tx=>{
+ await this.member(tx,id,userId);
+ const where:Prisma.WorkspaceActivityWhereInput={groupId:id,...(category==='ALL'?{}:category==='GROUP'?{OR:[{kind:{startsWith:'GROUP_'}},{kind:'ADMIN_TRANSFERRED'}]}:{kind:{startsWith:category==='TASK'?'TASK_':category==='SUBTASK'?'SUBTASK_':category==='EVENT'?'EVENT_':category==='MEMBER'?'MEMBER_':'GROUP_'}})};
+ const anchor=cursor?await tx.workspaceActivity.findFirst({where:{...where,id:cursor},select:{id:true,createdAt:true}}):null;
+ if(cursor&&!anchor)throw new BadRequestException('Cursor inválido');
+ const rows=await tx.workspaceActivity.findMany({where:{AND:[where,...(anchor?[{OR:[{createdAt:{lt:anchor.createdAt}},{createdAt:anchor.createdAt,id:{lt:anchor.id}}]}]:[])]},select:{id:true,kind:true,title:true,detail:true,createdAt:true,actor:{select:{name:true}}},orderBy:[{createdAt:'desc'},{id:'desc'}],take:31});
+ return {items:rows.slice(0,30),nextCursor:rows.length>30?rows[29].id:null};
+ });}
  async overview(userId:string,id:string){return this.locked(id,async tx=>{
  await this.member(tx,id,userId);
  const now=new Date();
@@ -40,7 +49,7 @@ export class GroupsService {
  const count=(status:string)=>counts.find(c=>c.status===status)?._count._all||0;
  return {metrics:{todo:count('TODO'),inProgress:count('IN_PROGRESS'),done:count('DONE'),overdue,members,upcoming},tasks,events,thoughts};
  });}
- async update(userId:string,id:string,dto:GroupDto){return this.locked(id,async tx=>{await this.member(tx,id,userId,true);return tx.group.update({where:{id},data:dto});});}
+ async update(userId:string,id:string,dto:GroupDto){return this.locked(id,async tx=>{await this.member(tx,id,userId,true);const group=await tx.group.update({where:{id},data:dto});await activity(tx,id,userId,'GROUP_UPDATED',id,group.name);return group;});}
  async invite(userId:string,id:string){return this.locked(id,async tx=>{
   await this.member(tx,id,userId,true);
   await tx.groupInvitation.deleteMany({where:{groupId:id,expiresAt:{lte:new Date()}}});
@@ -66,6 +75,7 @@ export class GroupsService {
    await tx.groupMember.create({data:{groupId:valid.groupId,userId,role:'MEMBER'}});
    const admins=await tx.groupMember.findMany({where:{groupId:valid.groupId,role:'ADMIN'},select:{userId:true}});
    for(const admin of admins)await notify(tx,admin.userId,'GROUP_JOIN',valid.groupId,'join:'+valid.groupId+':'+userId+':'+valid.id);
+   await activity(tx,valid.groupId,userId,'MEMBER_JOINED',null,'Novo membro');
    return {id:valid.groupId};
   });
  }
@@ -75,13 +85,13 @@ export class GroupsService {
   const target=await this.member(tx,id,targetId);
   if(target.role==='ADMIN')throw new ForbiddenException('Não é possível remover outro administrador');
   await tx.task.updateMany({where:{groupId:id,assigneeId:targetId},data:{assigneeId:null}});
-  await tx.groupMember.delete({where:{groupId_userId:{groupId:id,userId:targetId}}});return {ok:true};
+  await tx.groupMember.delete({where:{groupId_userId:{groupId:id,userId:targetId}}});await activity(tx,id,userId,'MEMBER_REMOVED',null,'Membro removido');return {ok:true};
  });}
  async leave(userId:string,id:string){return this.locked(id,async tx=>{
   const row=await this.member(tx,id,userId);
   if(row.role==='ADMIN'&&await tx.groupMember.count({where:{groupId:id,role:'ADMIN'}})<=1)throw new ConflictException('Transfira a administração ou exclua o grupo');
   await tx.task.updateMany({where:{groupId:id,assigneeId:userId},data:{assigneeId:null}});
-  await tx.groupMember.delete({where:{groupId_userId:{groupId:id,userId}}});return {ok:true};
+  await tx.groupMember.delete({where:{groupId_userId:{groupId:id,userId}}});await activity(tx,id,userId,'MEMBER_LEFT',null,'Saída do grupo');return {ok:true};
  });}
  async transfer(userId:string,id:string,targetId:string){return this.locked(id,async tx=>{
   await this.member(tx,id,userId,true);
@@ -89,6 +99,7 @@ export class GroupsService {
   await this.member(tx,id,targetId);
   await tx.groupMember.update({where:{groupId_userId:{groupId:id,userId:targetId}},data:{role:'ADMIN'}});
   await tx.groupMember.update({where:{groupId_userId:{groupId:id,userId}},data:{role:'MEMBER'}});
+  await activity(tx,id,userId,'ADMIN_TRANSFERRED',null,'Administração transferida');
   return {ok:true};
  });}
  async delete(userId:string,id:string){return this.locked(id,async tx=>{await this.member(tx,id,userId,true);await tx.group.delete({where:{id}});return {ok:true};});}
