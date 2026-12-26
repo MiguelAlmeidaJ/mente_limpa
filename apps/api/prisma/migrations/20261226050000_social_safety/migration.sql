@@ -1,0 +1,4 @@
+CREATE TABLE "UserBlock" ("blockerId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,"blockedId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY ("blockerId","blockedId"),CHECK ("blockerId"<>"blockedId"));
+CREATE INDEX "UserBlock_blockedId_idx" ON "UserBlock"("blockedId");
+CREATE TABLE "ThoughtReport" ("id" TEXT PRIMARY KEY,"reporterId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,"thoughtId" TEXT NOT NULL REFERENCES "Thought"("id") ON DELETE CASCADE ON UPDATE CASCADE,"reason" TEXT NOT NULL,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,CHECK ("reason" IN ('SPAM','HARASSMENT','OTHER')));
+CREATE UNIQUE INDEX "ThoughtReport_reporterId_thoughtId_key" ON "ThoughtReport"("reporterId","thoughtId");

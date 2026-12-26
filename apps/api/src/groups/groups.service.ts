@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, ForbiddenException, ConflictException, BadRequestException } from '@nestjs/common';
+import {unblocked} from '../social/visibility';
 import { Prisma } from '@prisma/client';
 import { randomBytes, createHash } from 'node:crypto';
 import { notify } from '../notifications/notifications.service';
@@ -33,7 +34,7 @@ export class GroupsService {
  tx.groupMember.count({where:{groupId:id}}),
  tx.task.findMany({where:{groupId:id},select:{id:true,title:true,status:true,priority:true,dueAt:true,updatedAt:true,assignee:{select:{name:true}}},orderBy:[{updatedAt:'desc'},{id:'asc'}],take:50}),
  tx.event.findMany({where:{groupId:id,endsAt:{gt:now}},select:{id:true,title:true,startsAt:true,endsAt:true,allDay:true},orderBy:[{startsAt:'asc'},{id:'asc'}],take:50}),
- tx.thought.findMany({where:{groupId:id,audience:'GROUP'},select:{id:true,body:true,createdAt:true,author:{select:{name:true}}},orderBy:[{createdAt:'desc'},{id:'asc'}],take:10}),
+ tx.thought.findMany({where:{groupId:id,audience:'GROUP',author:unblocked(userId)},select:{id:true,body:true,createdAt:true,author:{select:{name:true}}},orderBy:[{createdAt:'desc'},{id:'asc'}],take:10}),
  tx.event.count({where:{groupId:id,endsAt:{gt:now}}})
  ]);
  const count=(status:string)=>counts.find(c=>c.status===status)?._count._all||0;

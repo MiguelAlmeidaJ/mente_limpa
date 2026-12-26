@@ -1,4 +1,5 @@
 import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {unblocked,visibleThoughts,lockPair} from './visibility';
 import { Prisma } from '@prisma/client';
 import { notify } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma.service';
@@ -7,11 +8,11 @@ const publicProfile={id:true,name:true,username:true,bio:true} as const;
 @Injectable()
 export class SocialService {
  constructor(private db:PrismaService){}
- private visible(id:string):Prisma.ThoughtWhereInput{return {OR:[{authorId:id,audience:{in:['PRIVATE','FOLLOWERS']}},{audience:'FOLLOWERS',author:{followers:{some:{followerId:id}}}},{audience:'GROUP',group:{members:{some:{userId:id}}}}]};}
+ private visible(id:string):Prisma.ThoughtWhereInput{return visibleThoughts(id);}
  async me(id:string){return this.db.user.findUniqueOrThrow({where:{id},select:{...publicProfile,avatar:true,discoverable:true,showConnections:true,_count:{select:{followers:true,following:true}}}});}
  async profile(id:string,dto:ProfileDto){try{return await this.db.user.update({where:{id},data:dto,select:publicProfile});}catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError&&e.code==='P2002')throw new ConflictException('Nome de usuário já utilizado');throw e;}}
  async identity(id:string,data:{name:string;avatar:string|null;discoverable:boolean;showConnections:boolean}){return this.db.user.update({where:{id},data,select:{...publicProfile,avatar:true,discoverable:true,showConnections:true}});}
- private access(id:string,target:string):Prisma.UserWhereInput{return {id:target,OR:[{id},{username:{not:null},OR:[{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]}]};}
+ private access(id:string,target:string):Prisma.UserWhereInput{return {id:target,...unblocked(id),OR:[{id},{username:{not:null},OR:[{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]}]};}
  async person(id:string,target:string){
  const p=await this.db.user.findFirst({where:this.access(id,target),select:{...publicProfile,avatar:true,showConnections:true,followers:{where:{followerId:id},select:{followerId:true}},_count:{select:{followers:true,following:true}}}});
  if(!p)throw new NotFoundException('Perfil não encontrado');
@@ -23,13 +24,17 @@ export class SocialService {
  const profile=await this.db.user.findFirst({where:this.access(id,target),select:{showConnections:true}});
  if(!profile)throw new NotFoundException('Perfil não encontrado');
  if(id!==target&&!profile.showConnections)throw new ForbiddenException('Lista de conexões privada');
- const where:Prisma.FollowWhereInput=direction==='followers'?{followingId:target,follower:{OR:[{id},{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]}}:{followerId:target,following:{OR:[{id},{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]}};
+ const where:Prisma.FollowWhereInput=direction==='followers'?{followingId:target,follower:{...unblocked(id),OR:[{id},{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]}}:{followerId:target,following:{...unblocked(id),OR:[{id},{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]}};
  const rows=await this.db.follow.findMany({where,select:{follower:{select:publicProfile},following:{select:publicProfile}},orderBy:[{createdAt:'desc'},{followerId:'asc'},{followingId:'asc'}],skip:offset,take:31});
  return {items:rows.slice(0,30).map(r=>direction==='followers'?r.follower:r.following),next:rows.length>30?offset+30:null};
  }
  async removeFollower(id:string,target:string){await this.db.follow.deleteMany({where:{followingId:id,followerId:target}});return {ok:true};}
- async search(id:string,q:string){const rows=await this.db.user.findMany({where:{id:{not:id},discoverable:true,username:{startsWith:q.toLowerCase().replace(/[\\%_]/g,c=>'\\'+c)}},select:{...publicProfile,followers:{where:{followerId:id},select:{followerId:true}}},take:30,orderBy:{username:'asc'}});return rows.map(({followers,...p})=>({...p,isFollowing:followers.length>0}));}
- async follow(id:string,target:string){if(id===target)throw new BadRequestException('Não é possível seguir a própria conta');const user=await this.db.user.findFirst({where:{id:target,username:{not:null},OR:[{discoverable:true},{followers:{some:{followerId:id}}},{following:{some:{followingId:id}}}]},select:{id:true}});if(!user)throw new NotFoundException('Perfil não encontrado');await this.db.$transaction(async tx=>{const created=await tx.follow.createMany({data:[{followerId:id,followingId:target}],skipDuplicates:true});if(created.count)await notify(tx,target,'FOLLOW',id,'follow:'+id);});return {ok:true};}
+ async search(id:string,q:string){const rows=await this.db.user.findMany({where:{...unblocked(id),id:{not:id},discoverable:true,username:{startsWith:q.toLowerCase().replace(/[\\%_]/g,c=>'\\'+c)}},select:{...publicProfile,followers:{where:{followerId:id},select:{followerId:true}}},take:30,orderBy:{username:'asc'}});return rows.map(({followers,...p})=>({...p,isFollowing:followers.length>0}));}
+ async follow(id:string,target:string){if(id===target)throw new BadRequestException('Não é possível seguir a própria conta');return this.db.$transaction(async tx=>{await lockPair(tx,id,target);const user=await tx.user.findFirst({where:this.access(id,target),select:{id:true}});if(!user)throw new NotFoundException('Perfil não encontrado');const created=await tx.follow.createMany({data:[{followerId:id,followingId:target}],skipDuplicates:true});if(created.count)await notify(tx,target,'FOLLOW',id,'follow:'+id);return {ok:true};});}
+ async block(id:string,target:string){if(id===target)throw new BadRequestException('Não é possível bloquear a própria conta');return this.db.$transaction(async tx=>{await lockPair(tx,id,target);if(!await tx.user.findUnique({where:{id:target},select:{id:true}}))throw new NotFoundException('Perfil não encontrado');await tx.userBlock.createMany({data:[{blockerId:id,blockedId:target}],skipDuplicates:true});await tx.follow.deleteMany({where:{OR:[{followerId:id,followingId:target},{followerId:target,followingId:id}]}});await tx.thoughtLike.deleteMany({where:{OR:[{userId:id,thought:{authorId:target}},{userId:target,thought:{authorId:id}}]}});return {ok:true};});}
+ async unblock(id:string,target:string){await this.db.userBlock.deleteMany({where:{blockerId:id,blockedId:target}});return {ok:true};}
+ async blocks(id:string){return (await this.db.userBlock.findMany({where:{blockerId:id},select:{blocked:{select:publicProfile}},orderBy:[{createdAt:'desc'},{blockedId:'asc'}],take:100})).map(r=>r.blocked);}
+ async report(id:string,thoughtId:string,reason:string){return this.db.$transaction(async tx=>{const thought=await tx.thought.findFirst({where:{id:thoughtId,...this.visible(id),authorId:{not:id}},select:{id:true}});if(!thought)throw new NotFoundException('Pensamento não encontrado');await tx.thoughtReport.createMany({data:[{reporterId:id,thoughtId,reason}],skipDuplicates:true});return {ok:true};});}
  async unfollow(id:string,target:string){await this.db.follow.deleteMany({where:{followerId:id,followingId:target}});return {ok:true};}
  async feed(id:string,dto:FeedDto){
  const scope:Prisma.ThoughtWhereInput=dto.scope==='MINE'?{authorId:id}:dto.scope==='FOLLOWING'?{audience:'FOLLOWERS',authorId:{not:id}}:dto.scope==='GROUPS'?{audience:'GROUP'}:{};
@@ -49,6 +54,7 @@ export class SocialService {
  const initial=await tx.thought.findFirst({where:{id:thoughtId,...this.visible(id)},select:{groupId:true,authorId:true}});
  if(!initial)throw new NotFoundException('Pensamento não encontrado');
  if(initial.groupId)await tx.$queryRaw `SELECT id FROM "Group" WHERE id = ${initial.groupId} FOR UPDATE`;
+ await lockPair(tx,id,initial.authorId);
  const post=await tx.thought.findFirst({where:{id:thoughtId,...this.visible(id)},select:{id:true}});
  if(!post)throw new NotFoundException('Pensamento não encontrado');
  if(liked){const created=await tx.thoughtLike.createMany({data:[{thoughtId,userId:id}],skipDuplicates:true});if(created.count&&initial.authorId!==id)await notify(tx,initial.authorId,'LIKE',thoughtId,'like:'+thoughtId+':'+id);}

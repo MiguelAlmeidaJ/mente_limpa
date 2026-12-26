@@ -150,6 +150,14 @@ test('reset de uso único e isolamento de grupos',async()=>{
  assert.equal((await call('/social/thoughts/'+followerPostId+'/like','PUT',undefined,outsider.accessToken)).status,200);
  assert.equal(await db.thoughtLike.count({where:{thoughtId:followerPostId}}),1);
  assert.equal((await call('/social/thoughts/'+followerPostId,'DELETE',undefined,outsider.accessToken)).status,404);
+ assert.equal((await call('/social/thoughts/'+followerPostId+'/report','POST',{reason:'SPAM'},outsider.accessToken)).status,201);
+ assert.equal((await call('/social/thoughts/'+followerPostId+'/report','POST',{reason:'SPAM'},outsider.accessToken)).status,201);
+ assert.equal(await db.thoughtReport.count({where:{thoughtId:followerPostId,reporterId:outsider.id}}),1);
+ assert.equal((await call('/social/blocks/'+outsider.id,'PUT',undefined,owner.accessToken)).status,200);
+ assert.equal((await call('/social/people/'+owner.id,'GET',undefined,outsider.accessToken)).status,404);
+ assert.equal((await call('/social/following/'+owner.id,'PUT',undefined,outsider.accessToken)).status,404);
+ assert.equal((await call('/search/thoughts/'+followerPostId,'GET',undefined,outsider.accessToken)).status,404);
+ assert.equal((await call('/social/blocks/'+outsider.id,'DELETE',undefined,owner.accessToken)).status,200);
  assert.equal((await call('/social/following/'+owner.id,'DELETE',undefined,outsider.accessToken)).status,200);
  assert.equal((await call('/search/thoughts/'+followerPostId,'GET',undefined,outsider.accessToken)).status,404);
  assert.equal((await call('/social/thoughts/'+followerPostId+'/like','PUT',undefined,outsider.accessToken)).status,404);

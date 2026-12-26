@@ -1,4 +1,5 @@
 import { Controller,Get,Post,Put,Delete,Param,Body,Query,Req,UseGuards,ParseUUIDPipe,BadRequestException } from '@nestjs/common';
+import {Throttle} from '@nestjs/throttler';
 import { z } from 'zod';
 import { AuthGuard,type AuthRequest } from '../auth/auth.guard';
 import { SocialService } from './social.service';
@@ -8,6 +9,10 @@ function parse<T>(schema:z.ZodType<T,z.ZodTypeDef,unknown>,body:unknown):T{const
 @UseGuards(AuthGuard)
 export class SocialController {
  constructor(private social:SocialService){}
+ @Get('blocks') blocks(@Req() req:AuthRequest){return this.social.blocks(req.user.sub);}
+ @Put('blocks/:id') block(@Req() req:AuthRequest,@Param('id',ParseUUIDPipe) id:string){return this.social.block(req.user.sub,id);}
+ @Delete('blocks/:id') unblock(@Req() req:AuthRequest,@Param('id',ParseUUIDPipe) id:string){return this.social.unblock(req.user.sub,id);}
+ @Post('thoughts/:id/report') @Throttle({default:{limit:10,ttl:60000}}) report(@Req() req:AuthRequest,@Param('id',ParseUUIDPipe) id:string,@Body() body:unknown){return this.social.report(req.user.sub,id,parse(z.object({reason:z.enum(['SPAM','HARASSMENT','OTHER'])}).strict(),body).reason);}
  @Get('me') me(@Req() req:AuthRequest){return this.social.me(req.user.sub);}
  @Put('me') profile(@Req() req:AuthRequest,@Body() body:unknown){return this.social.profile(req.user.sub,parse(profileSchema,body));}
  @Put('identity') identity(@Req() req:AuthRequest,@Body() body:unknown){
